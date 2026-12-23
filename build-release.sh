@@ -60,9 +60,18 @@ else
 fi
 
 # 3. Ensure Docker images required by setup-rs/tools/build_pmu.sh and pmu.sh exist
-echo "== Ensuring Docker build images (ua-rust)"
+echo "== Ensuring Docker build images (ua-port-rehearse, ua-rust)"
+if ! docker image inspect ua-port-rehearse >/dev/null 2>&1; then
+  docker build --platform linux/arm64 -t ua-port-rehearse "$PMUNITY/tools/port/rehearse"
+fi
 if ! docker image inspect ua-rust >/dev/null 2>&1; then
+  RUST_CTX=$(mktemp -d "${TMPDIR:-/tmp}/ua-rust-ctx.XXXXXX")
+  curl -fsSL "https://github.com/PortsMaster/PortMaster-GUI/releases/latest/download/PortMaster.zip" -o "$RUST_CTX/PortMaster.zip"
+  unzip -jo "$RUST_CTX/PortMaster.zip" "PortMaster/7zzs.aarch64" -d "$RUST_CTX"
+  rm -f "$RUST_CTX/PortMaster.zip"
+  docker build --platform linux/arm64 -t ua-rust -f "$PMUNITY/setup-rs/docker/Dockerfile" "$RUST_CTX"
   docker build --platform linux/arm64 -t ua-rust -f "$PMUNITY/setup-rs/docker/Dockerfile.gcc10" "$PMUNITY/setup-rs/docker"
+  rm -rf "$RUST_CTX"
 fi
 case "$(uname -m)" in
   x86_64|amd64)

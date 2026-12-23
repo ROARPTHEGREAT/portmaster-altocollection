@@ -26,6 +26,12 @@ jobs:
       - name: Checkout portmaster-altocollection
         uses: actions/checkout@v4
 
+      - name: Ensure zip and unzip are installed
+        run: |
+          if ! command -v zip >/dev/null 2>&1 || ! command -v unzip >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends zip unzip
+          fi
+
       - name: Clone portmaster-unity (with submodules)
         run: |
           git clone --recurse-submodules https://github.com/wild1walker/portmaster-unity.git "$RUNNER_TEMP/portmaster-unity"
@@ -39,16 +45,22 @@ jobs:
           git -C "$RUNNER_TEMP/portmaster-unity" apply --check "$GITHUB_WORKSPACE/patches/portmaster-unity-wwise-v134.patch"
           git -C "$RUNNER_TEMP/portmaster-unity" apply "$GITHUB_WORKSPACE/patches/portmaster-unity-wwise-v134.patch"
 
-      - name: Build ua-rust Docker image (native arm64)
+      - name: Build ua-rust Docker image chain (native arm64)
         run: |
-          docker build --platform linux/arm64 -t ua-rust \
-            -f "$RUNNER_TEMP/portmaster-unity/setup-rs/docker/Dockerfile.gcc10" \
-            "$RUNNER_TEMP/portmaster-unity/setup-rs/docker"
+          PM="$RUNNER_TEMP/portmaster-unity"
+          docker build --platform linux/arm64 -t ua-port-rehearse "$PM/tools/port/rehearse"
+          RUST_CTX="$RUNNER_TEMP/ua-rust-ctx"
+          mkdir -p "$RUST_CTX"
+          curl -fsSL "https://github.com/PortsMaster/PortMaster-GUI/releases/latest/download/PortMaster.zip" -o "$RUST_CTX/PortMaster.zip"
+          unzip -jo "$RUST_CTX/PortMaster.zip" "PortMaster/7zzs.aarch64" -d "$RUST_CTX"
+          rm -f "$RUST_CTX/PortMaster.zip"
+          docker build --platform linux/arm64 -t ua-rust -f "$PM/setup-rs/docker/Dockerfile" "$RUST_CTX"
+          docker build --platform linux/arm64 -t ua-rust -f "$PM/setup-rs/docker/Dockerfile.gcc10" "$PM/setup-rs/docker"
 
       - name: Run Wwise v134 and check unit tests
         run: |
           PM="$RUNNER_TEMP/portmaster-unity"
-          RS_ROOT="$PM" RS_JOBS="$(nproc)" "$PM/setup-rs/tools/rs.sh" "$PM" \
+          RS_ROOT="$PM" RS_MEM=4g RS_JOBS="$(nproc)" "$PM/setup-rs/tools/rs.sh" "$PM" \
             cargo test --locked -p wwise -p check
 
       - name: Build ua_host (arm64)
@@ -57,7 +69,7 @@ jobs:
 
       - name: Build pmu (aarch64 musl, with Wwise v134)
         run: |
-          "$RUNNER_TEMP/portmaster-unity/setup-rs/tools/build_pmu.sh" \
+          RS_MEM=4g RS_JOBS="$(nproc)" "$RUNNER_TEMP/portmaster-unity/setup-rs/tools/build_pmu.sh" \
             "$RUNNER_TEMP/portmaster-unity/tools/port/out/pmu"
 
       - name: Smoke-test Unity 2019.2.6f1 CDN player fetch with built pmu
@@ -78,9 +90,13 @@ jobs:
           ARCH=arm64 "$RUNNER_TEMP/portmaster-unity/tools/hlslcc/build.sh"
 
       - name: Build Mono64 bridge and Unity 2019.2 Mono runtime (aarch64)
+        env:
+          GH_API_TOKEN: ${{ github.token }}
         run: |
           PM="$RUNNER_TEMP/portmaster-unity"
           "$PM/runtime/mono64/build.sh"
+          sed -i 's|curl -sfL "https://api.github.com|curl -sfL ${GH_API_TOKEN:+-H "Authorization: Bearer $GH_API_TOKEN"} "https://api.github.com|g' \
+            "$PM/tools/mono64/build-mono.sh"
           "$PM/tools/mono64/build-mono.sh" 2019.2.6f1 "$PM/tools/mono64/work"
 
       - name: Validate port.toml with pmu port new
