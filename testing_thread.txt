@@ -1,0 +1,40 @@
+How to install the test zip:
+Put altocollection.zip into PortMaster's autoinstall folder, then start PortMaster.
+Or over SSH: harbourmaster install "<the link to the zip on Discord>"
+
+Game information
+Title: The Alto Collection
+URL: https://thealtocollection.com/
+
+Instructions:
+Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; Unity's Android player comes with the port, no Wi-Fi required).
+Needs a 64-bit (aarch64) handheld.
+
+| Button | Action |
+|--|--|
+| D-Pad | Navigate menus |
+| B | Jump / Hold to backflip / Confirm |
+| A | Back / Cancel |
+| X | Toggle Wingsuit |
+| Y | Photo Mode toggle / action |
+| L1 / R1 | Switch tabs |
+| L2 / R2 | Zoom out / in (Photo Mode) |
+| Right Stick | Pan camera (Photo Mode) |
+| Start | Pause / Back |
+| Select + Start | Quit |
+
+CFW Tests:
+[ ] AmberELEC
+[ ] dArkOS
+[ ] MuOS
+ROCKNIX
+-> [ ] Libmali
+-> [ ] Panfrost
+-> [ ] Adreno (Optional)
+[ ] Knulli
+
+Resolutions:
+[ ] 480x320 (Optional)
+[ ] 640x480
+[ ] 720x720 (RGB30) (Optional)
+[ ] Higher resolutions (e.g., 1280)

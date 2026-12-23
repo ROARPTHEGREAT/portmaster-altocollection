@@ -1,0 +1,96 @@
+# The Alto Collection (PortMaster Port)
+
+## Notes
+
+Thanks to [Team Alto](https://thealtocollection.com/) and [Snowman](https://www.builtbysnowman.com/) for creating The Alto Collection, bringing both Alto's Adventure and Alto's Odyssey together with timeless art, dynamic weather, and unforgettable music.
+
+This port does not include the game: you need the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam). Copy its folder or archive into `ports/altocollection/gamedata/`, then start **The Alto Collection** from the Ports menu. The first launch builds the game on the handheld from your copy (about 15 to 25 minutes, once). Unity's Android player comes with the port (`donor/`: small games built with Unity for it, whose APKs carry the player); nothing is downloaded, no Wi-Fi. It needs a 64-bit (aarch64) handheld.
+
+The game runs natively on Unity's 64-bit Android player via [portmaster-unity](https://github.com/wild1walker/portmaster-unity)'s `ua_host` (`mono-arm64` route). Saves and settings live in `ports/altocollection/data/`; runtime options live in `ports/altocollection/port.env`.
+
+### Hardware Compatibility
+
+Designed for the **Anbernic RG34XXSP** (Allwinner H700, quad Cortex-A53, Mali-G31 MP2 GLES 3.2, 1 GB RAM, 720x480) and similar 64-bit PortMaster handhelds:
+- Anbernic RG35XXSP / RG35XXH / RG35XX Plus / RG40XX / RG28XX (H700, 1 GB RAM)
+- BattleXP G350 / R36S / Powkiddy RGB30 / X55 (RK3326 / RK3566)
+- TrimUI Smart Pro / TrimUI Brick (A133P)
+- CFWs: muOS, Knulli, ROCKNIX, ArkOS / dArkOS, AmberELEC (64-bit aarch64)
+
+### Technical Highlights (Verified from Game Assets)
+
+- **Engine**: Unity `2019.2.6f1` MonoBleedingEdge (.NET 4.x) — uses Unity's `unity-2019.2-mbe` Mono runtime for aarch64 Linux (`mono-arm64` route, no on-device IL2CPP compile).
+- **Shaders**: Desktop build contains Direct3D 11 shaders only (`m_GraphicsAPIs = [2]`). On first launch, `pmu convert` translates all 90 shaders to OpenGL ES 3.0 via `pmhlslcc` (HLSLcc).
+- **Textures (1 GB RAM optimization)**: 375 Texture2D assets decode to 1,833 MB as uncompressed RGBA32 (mostly `DXT1Crunched`, `DXT5`, and `BC7`), which would OOM 1 GB handhelds on Mali-G31. On devices with <= 1 GB RAM, `pmu convert` re-encodes them to ASTC 6x6 at 0.5x scale (~55 MB total) while preserving fonts/text at full resolution ASTC 4x4. Devices with > 1 GB RAM keep full resolution ASTC 4x4.
+- **Dual Audio Engines**:
+  - *Alto's Adventure* uses Unity `AudioClip` (FSB5) audio — works natively with `pmu convert` PCM budget capping (`8 MB` on 1 GB devices).
+  - *Alto's Odyssey* uses **Wwise 2019.1 (`BankVersion 134`)** in `StreamingAssets/Audio/GeneratedSoundBanks/Windows/`. Because upstream `portmaster-unity` currently supports Wwise `BankVersion 128` only, this repository includes [`patches/portmaster-unity-wwise-v134.patch`](patches/portmaster-unity-wwise-v134.patch), which adds verified Wwise `132` / `134` HIRC parsing to `pmu wwise` and `crates/check`. At setup time, `pmu wwise` extracts the Vorbis codebooks from the player's own `AkSoundEngine.dll` and converts all Odyssey soundbanks for `ua_host`'s built-in Wwise player.
+- **Offline / DRM**: Epic Online Services (`EOSSDK-Win64-Shipping`) is answered cleanly by `ua_host`'s built-in EOS stub; the game runs fully offline.
+- **Gamepad & Console Mode**: Both `PlatformManager` classes run in console/gamepad mode (`UA_PAD_NAME="Xbox Wireless Controller"` matches `InControl`'s `XboxOneBluetoothAndroidUnityProfile`). No analog stick is required for core gameplay (Right Stick is used for Photo Mode panning).
+
+## Controls
+
+| Button | Action |
+|--|--|
+| D-Pad | Navigate menus |
+| B | Jump / Hold to backflip / Confirm |
+| A | Back / Cancel |
+| X | Toggle Wingsuit |
+| Y | Photo Mode toggle / action |
+| L1 / R1 | Switch tabs |
+| L2 / R2 | Zoom out / in (Photo Mode) |
+| Right Stick | Pan camera (Photo Mode) |
+| Start | Pause / Back |
+| Select + Start | Quit |
+
+## Building `altocollection.zip`
+
+This repository contains the complete PortMaster port source, Wwise 2019.1 patch, and build automation, with **zero** game files or Unity binaries committed. To produce the installable `altocollection.zip` release:
+
+### Step 1: Build the Two Unity `2019.2.6f1` Donor APKs (Once)
+
+Using Unity Hub (free Unity Personal license), install **Unity Editor `2019.2.6f1`** with **Android Build Support** (SDK, NDK, OpenJDK, IL2CPP), then build the two tiny donor APKs using `portmaster-unity`'s `tools/donor/build.sh` (see `portmaster-unity/docs/mono-arm64.md`):
+
+- `donor-2019.2.6f1-il2cpp-arm64.apk`
+- `donor-2019.2.6f1-mono-armv7.apk`
+
+Place both APKs in a local folder (e.g. `./donors/`).
+
+### Step 2: Build the ARM64 Runtime/Toolchain & Package the Zip
+
+**Option A: Local Linux / macOS / WSL2 (with Docker and git)**
+
+```sh
+DONORS=/path/to/donors ./build-release.sh
+```
+
+This script automatically clones `wild1walker/portmaster-unity` (with submodules), applies `patches/portmaster-unity-wwise-v134.patch`, builds `ua_host`, `pmu` (with Wwise v134 support), `pmhlslcc`, the Mono64 bridge (`libil2cpp_mono.so`), and Unity's `unity-2019.2-mbe` aarch64 Mono runtime, runs `cargo test -p wwise`, and packages `out/altocollection.zip`.
+
+**Option B: GitHub Actions (No Local Docker/WSL Needed)**
+
+Push this repository to GitHub and trigger the **Build PortMaster Release** workflow (`.github/workflows/build-port.yml`) from the Actions tab. It compiles all ARM64 binaries and runs the Wwise v134 test suite automatically on GitHub's Linux runners, uploading the ready-to-package toolchain bundle (or the complete `altocollection.zip` if donor APK URLs/artifacts are provided).
+
+### Manual `portmaster-unity` Commands
+
+```sh
+git clone --recurse-submodules https://github.com/wild1walker/portmaster-unity.git
+cd portmaster-unity
+git apply /path/to/portmaster-altocollection/patches/portmaster-unity-wwise-v134.patch
+docker build -t ua-rust -f setup-rs/docker/Dockerfile.gcc10 setup-rs/docker
+# On x86_64 hosts, also build the fast cross-compiler image:
+docker build -t ua-rust-cross -f setup-rs/docker/Dockerfile.cross setup-rs/docker
+runtime/build.sh                                            # ua_host (arm64)
+setup-rs/tools/build_pmu.sh tools/port/out/pmu              # pmu (aarch64 static, with Wwise v134)
+ARCH=arm64 tools/hlslcc/build.sh                            # pmhlslcc (aarch64 HLSLcc)
+runtime/mono64/build.sh                                     # libil2cpp_mono.so (aarch64 Mono bridge)
+tools/mono64/build-mono.sh 2019.2.6f1 tools/mono64/work     # Unity 2019.2 Mono runtime (aarch64)
+setup-rs/tools/pmu.sh port new altocollection --out /path/to/portmaster-altocollection
+DONORS=/path/to/donors setup-rs/tools/pmu.sh port package /path/to/portmaster-altocollection --out /path/to/portmaster-altocollection/out
+```
+
+### Installing on Your Handheld
+
+1. Copy `out/altocollection.zip` into PortMaster's `autoinstall/` folder and open PortMaster (or extract `The Alto Collection.sh` and `altocollection/` directly into your `ports/` directory).
+2. Copy your `The Alto Collection` Windows folder (containing `The Alto Collection_Data/`) into `ports/altocollection/gamedata/`.
+3. Launch **The Alto Collection** from your handheld's Ports menu and wait for the one-time setup to finish.
+
+> **Before submitting to PortMaster-New**: Replace `porter = ["Community Port"]` in `port.toml` with your Discord handle, and capture a real 4:3 screenshot (`>= 640x480`, `screenshot.png`) and cover art (`cover.png`) on hardware.

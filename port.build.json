@@ -1,0 +1,230 @@
+{
+ "config": {
+  "android_data": {
+   "args": [],
+   "asmpatch": "off",
+   "data_path": false,
+   "name": "TheAltoCollection",
+   "package": "com.pmunity.altocollection",
+   "streaming_assets": "obb",
+   "swappy": "off",
+   "video_shader": false,
+   "video_zero_copy": false,
+   "winbcl": "auto"
+  },
+  "build": {
+   "commands": [],
+   "licenses": {},
+   "outputs": {}
+  },
+  "controls": {
+   "A": "Back / Cancel",
+   "B": "Jump / Hold to backflip / Confirm",
+   "D-Pad": "Navigate menus",
+   "L1 / R1": "Switch tabs",
+   "L2 / R2": "Zoom out / in (Photo Mode)",
+   "Right Stick": "Pan camera (Photo Mode)",
+   "Start": "Pause / Back",
+   "X": "Toggle Wingsuit",
+   "Y": "Photo Mode toggle / action"
+  },
+  "convert": {
+   "audio": {
+    "compressed_min_s": 2.0,
+    "lowmem_pcm_budget_mb": 8,
+    "pcm_budget_mb": 16,
+    "ram_mb": 1024
+   },
+   "settings": {
+    "graphics_apis": [
+     11
+    ]
+   },
+   "shaders": {
+    "from": [
+     "d3d11"
+    ]
+   },
+   "steps": [
+    "shaders",
+    "settings",
+    "audio",
+    "quality",
+    "textures"
+   ],
+   "textures": {
+    "block": [
+     4,
+     4
+    ],
+    "lowmem_block": [
+     6,
+     6
+    ],
+    "lowmem_scale": 0.5,
+    "quality": "medium",
+    "ram_mb": 1024,
+    "scale": 1.0,
+    "scale_sharp": 1.0,
+    "sharp_block": [
+     4,
+     4
+    ],
+    "sharp_names": "font|sdf|text"
+   }
+  },
+  "files": {
+   "assembly_patches": [],
+   "extra": [],
+   "hooks": {},
+   "managed": [],
+   "own": [],
+   "plugins": []
+  },
+  "fmod": {
+   "banks": ""
+  },
+  "game": {
+   "build": "windows",
+   "data": "The Alto Collection_Data",
+   "description": "Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode.",
+   "developer": "Team Alto",
+   "genre": "Action",
+   "publisher": "Snowman",
+   "release_date": "2020-08-13",
+   "setup_space_mb": 1600,
+   "size_mb": 364,
+   "unity_versions": [
+    "2019.2.6f1"
+   ],
+   "url": "https://thealtocollection.com/",
+   "what": "the Windows build of The Alto Collection (Unity 2019.2.6f1): its folder or the archive it came in (.zip, .7z, .tar.gz)"
+  },
+  "player": {
+   "abi": "arm64-v8a",
+   "backend": "il2cpp",
+   "donors": [
+    "donor-2019.2.6f1-il2cpp-arm64.apk",
+    "donor-2019.2.6f1-mono-armv7.apk"
+   ],
+   "sha256": {}
+  },
+  "port": {
+   "availability": "paid",
+   "cover": "cover.png",
+   "desc": "Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode.",
+   "desc_md": "",
+   "exp": false,
+   "genres": [
+    "action",
+    "arcade",
+    "sports"
+   ],
+   "inst": "Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; Unity's Android player comes with the port, no Wi-Fi required).",
+   "inst_md": "",
+   "name": "altocollection",
+   "porter": [
+    "Community Port"
+   ],
+   "ready_marker": ".setup_done",
+   "reqs": [],
+   "route": "mono-arm64",
+   "screenshot": "screenshot.png",
+   "setup_time": "about 15 to 25 minutes",
+   "store": [
+    {
+     "developerurl": "https://www.builtbysnowman.com/",
+     "gameurl": "https://store.epicgames.com/en-US/p/the-alto-collection",
+     "name": "Epic Games Store"
+    },
+    {
+     "developerurl": "https://www.builtbysnowman.com/",
+     "gameurl": "https://store.steampowered.com/app/2837600/The_Alto_Collection/",
+     "name": "Steam"
+    }
+   ],
+   "thanks": "Thanks to [Team Alto](https://thealtocollection.com/) and [Snowman](https://www.builtbysnowman.com/) for creating The Alto Collection, bringing both Alto's Adventure and Alto's Odyssey together with timeless art, dynamic weather, and unforgettable music.",
+   "title": "The Alto Collection"
+  },
+  "questions": [
+   {
+    "convert_set": "textures.quality",
+    "default": "medium",
+    "id": "TEXTURE_QUALITY",
+    "options": [
+     [
+      "medium",
+      "High (recommended)"
+     ],
+     [
+      "fast",
+      "Fast (shorter setup)"
+     ]
+    ],
+    "question": "Texture quality? High is recommended for crisp silhouettes and gradients."
+   }
+  ],
+  "runtime": {
+   "UA_PAD_NAME": "Xbox Wireless Controller",
+   "UA_PRESENT_THREAD": "1"
+  },
+  "runtime_low": {
+   "UA_RENDER_PIXELS": "560000"
+  },
+  "runtime_lowmem": {},
+  "wwise": {
+   "banks": "StreamingAssets/Audio/GeneratedSoundBanks/Windows"
+  }
+ },
+ "files": [
+  "README.md",
+  "The Alto Collection.sh",
+  "altocollection/README.md",
+  "altocollection/altocollection.ini",
+  "altocollection/gamedata/PUT_GAME_FILES_HERE.txt",
+  "altocollection/gameinfo.xml",
+  "altocollection/port.env",
+  "altocollection/port.json",
+  "altocollection/setup.txt",
+  "altocollection/setup/convert.json",
+  "altocollection/setup/patchscript",
+  "altocollection/setup/questions.lua",
+  "altocollection/setup/setup.env",
+  "package.sh",
+  "testing_thread.txt"
+ ],
+ "made_by": "pmu port new",
+ "route": {
+  "defaults": {
+   "player": {
+    "abi": "arm64-v8a",
+    "backend": "il2cpp"
+   }
+  },
+  "donors": [
+   "player",
+   "mono/armeabi-v7a"
+  ],
+  "files": {
+   "@@PORTDIR@@/@@PORTDIR@@.ini": "hotkey.ini",
+   "@@PORTDIR@@/README.md": "README.player.md",
+   "@@PORTDIR@@/gamedata/PUT_GAME_FILES_HERE.txt": "gamedata.txt",
+   "@@PORTDIR@@/setup/patchscript": "patchscript",
+   "@@TITLE@@.sh": "launcher.sh",
+   "README.md": "README.port.md",
+   "package.sh": {
+    "mode": "755",
+    "template": "package.sh"
+   }
+  },
+  "package": [
+   "ua_host_arm64",
+   "mono64",
+   "pmu",
+   "asmpatch?",
+   "pmhlslcc?",
+   "pmspirvcross?"
+  ],
+  "title": "Unity's arm64 Android player with the game's own assemblies on Unity's Mono (built for aarch64 Linux, shipped with the port), run natively by ua_host (for 64-bit systems, no IL2CPP compile)"
+ }
+}

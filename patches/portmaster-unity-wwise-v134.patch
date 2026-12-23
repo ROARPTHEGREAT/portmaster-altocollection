@@ -1,0 +1,425 @@
+diff --git a/setup-rs/crates/check/src/wwise.rs b/setup-rs/crates/check/src/wwise.rs
+index 5991057..cd593e9 100644
+--- a/setup-rs/crates/check/src/wwise.rs
++++ b/setup-rs/crates/check/src/wwise.rs
+@@ -24,7 +24,7 @@ fn bank_line(v: i64) -> Option<&'static str> {
+ }
+ 
+ /// soundbank versions the setup's `pmu wwise` reads into ua_host's own Wwise player's data
+-pub const WWISE_PLAYER_VERSIONS: [i64; 1] = [128];
++pub const WWISE_PLAYER_VERSIONS: [i64; 3] = [128, 132, 134];
+ 
+ fn rd(d: &[u8], o: usize, n: usize, le: bool) -> Option<u64> {
+     let b = d.get(o..o.checked_add(n)?)?;
+@@ -224,14 +224,43 @@ pub fn wwise_info(data: &str) -> Option<Dict> {
+     Some(info)
+ }
+ 
++fn folder_supported(data: &str, folder: &str) -> bool {
++    let dir = joins(&[data, folder]);
++    let Ok(rd) = std::fs::read_dir(&dir) else { return false };
++    let mut found = false;
++    for ent in rd.flatten() {
++        let p = ent.path();
++        if p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("bnk")) {
++            let Some(ps) = p.to_str() else { continue };
++            let h = head(ps, 12);
++            if h.len() == 12 && &h[..4] == b"BKHD" {
++                let v = u32::from_le_bytes(h[8..12].try_into().unwrap()) as i64;
++                if !WWISE_PLAYER_VERSIONS.contains(&v) {
++                    return false;
++                }
++                found = true;
++            }
++        }
++    }
++    found
++}
++
+ /// The folder of soundbanks (relative to the data folder) the port's setup converts for ua_host's
+ /// Wwise player, or None.
+ pub fn wwise_player_banks(data: &str, w: &Dict) -> Option<String> {
+     let vers = w.list("bank_versions");
+-    if vers.is_empty() || !vers.iter().all(|v| WWISE_PLAYER_VERSIONS.contains(&crate::survey::int_of(v))) {
++    if vers.is_empty() || !vers.iter().any(|v| WWISE_PLAYER_VERSIONS.contains(&crate::survey::int_of(v))) {
++        return None;
++    }
++    let all_ok = vers.iter().all(|v| WWISE_PLAYER_VERSIONS.contains(&crate::survey::int_of(v)));
++    let all: Vec<String> = if all_ok {
++        str_list(w, "bank_folders")
++    } else {
++        str_list(w, "bank_folders").into_iter().filter(|f| folder_supported(data, f)).collect()
++    };
++    if all.is_empty() {
+         return None;
+     }
+-    let all = str_list(w, "bank_folders");
+     let mut folders: Vec<String> = all.iter().filter(|f| isfile(&joins(&[data, f, "Init.bnk"]))).cloned().collect();
+     if folders.is_empty() {
+         folders = all;
+diff --git a/setup-rs/crates/wwise/src/hirc.rs b/setup-rs/crates/wwise/src/hirc.rs
+index 64f1ad0..4a509ce 100644
+--- a/setup-rs/crates/wwise/src/hirc.rs
++++ b/setup-rs/crates/wwise/src/hirc.rs
+@@ -1,4 +1,4 @@
+-//! The HIRC chunk of a bank of version 128 (Wwise 2017.2): the objects step 1 plays (sounds,
++//! The HIRC chunk of a bank of version 128, 132 or 134 (Wwise 2017.2 - 2019.1): the objects step 1 plays (sounds,
+ //! containers, actor-mixers, buses, events and actions, states, the music hierarchy, attenuations), read field
+ //! by field. Each object's size is in its header, so an object of another type is skipped, and one
+ //! that does not read to exactly its size is an error (a layout this reader has wrong).
+@@ -18,6 +18,7 @@ pub mod prop {
+     pub const OUTPUT_BUS_VOLUME: u8 = 0x18;
+     pub const LOOP: u8 = 0x3A;
+     pub const INITIAL_DELAY: u8 = 0x3B;
++    pub const ATTENUATION_ID: u8 = 0x46;
+     /// Properties whose value is an integer (the others are floats).
+     pub fn is_int(id: u8) -> bool {
+         matches!(id, 0x07 | 0x0F | 0x10 | 0x2D..=0x35 | 0x37..=0x39 | 0x3A | 0x46)
+@@ -152,12 +153,36 @@ fn state_chunk(r: &mut Rd) -> Result<Vec<StateGroup>> {
+ 
+ /// PositioningParams: None if the node takes its parent's positioning; else the attenuation of a
+ /// 3D sound placed by the game (its emitter's position), 0 for any other (2D, or a 3D path).
+-fn positioning(r: &mut Rd) -> Result<Option<u32>> {
++fn positioning(r: &mut Rd, ver: u32, props: &Props) -> Result<Option<u32>> {
+     let bits = r.u8()?;
+     if bits & 1 == 0 {
+         return Ok(None);
+     }
+     let mut att = 0;
++    if ver >= 130 {
++        if (bits >> 1) & 1 != 0 {
++            let bits3d = r.u8()?;
++            let e3d_pos = (bits >> 5) & 3;
++            if e3d_pos == 0 {
++                if ver <= 132 || (bits3d >> 3) & 1 != 0 {
++                    if let Some(Val::I(a)) = props.get(prop::ATTENUATION_ID) {
++                        att = a as u32;
++                    }
++                }
++            } else {
++                // an automated 3D path
++                r.u8()?; // path mode
++                r.i32()?; // transition time
++                let nv = r.u32()?;
++                let nv = r.count(nv, 16)?;
++                r.skip(nv * 16)?;
++                let ni = r.u32()?;
++                let ni = r.count(ni, 8 + 12)?;
++                r.skip(ni * 8 + ni * 12)?;
++            }
++        }
++        return Ok(Some(att));
++    }
+     if (bits >> 4) & 1 != 0 {
+         let bits3d = r.u8()?;
+         let a = r.u32()?;
+@@ -211,14 +236,14 @@ pub struct Base {
+     pub att: Option<u32>,
+ }
+ 
+-fn base(r: &mut Rd) -> Result<Base> {
++fn base(r: &mut Rd, ver: u32) -> Result<Base> {
+     fx(r)?;
+     r.u8()?; // override attachment params
+     let bus = r.u32()?;
+     let parent = r.u32()?;
+     r.u8()?; // priority bits
+     let props = props(r, true)?;
+-    let att = positioning(r)?;
++    let att = positioning(r, ver, &props)?;
+     aux(r)?;
+     // AdvSettingsParams
+     let kill_newest = r.u8()? & 1 != 0;
+@@ -284,9 +309,9 @@ pub struct Rule {
+ }
+ 
+ /// MusicNodeParams (+ MusicTransNodeParams' rules when `trans`).
+-fn music(r: &mut Rd, trans: bool) -> Result<(Base, Vec<u32>, Vec<Rule>)> {
++fn music(r: &mut Rd, trans: bool, ver: u32) -> Result<(Base, Vec<u32>, Vec<Rule>)> {
+     r.u8()?; // flags
+-    let b = base(r)?;
++    let b = base(r, ver)?;
+     let ch = children(r)?;
+     r.skip(8 + 8 + 4 + 1 + 1)?; // meter
+     r.u8()?;
+@@ -306,7 +331,8 @@ fn music(r: &mut Rd, trans: bool) -> Result<(Base, Vec<u32>, Vec<Rule>)> {
+             let sync = r.u32()?;
+             r.skip(5)?; // cue filter, play post-exit
+             let fade_in = r.i32()?;
+-            r.skip(20)?; // curve, offset, cue filter, jump to, entry type, pre-entry, match cue name
++            // curve, offset, cue filter, jump to, [jump to type in v133+], entry type, pre-entry, match cue name
++            r.skip(if ver > 132 { 22 } else { 20 })?;
+             let mut segment = 0;
+             if r.u8()? != 0 {
+                 segment = r.u32()?;
+@@ -629,13 +655,13 @@ fn action(r: &mut Rd) -> Result<Obj> {
+     })
+ }
+ 
+-fn bus(r: &mut Rd) -> Result<Obj> {
++fn bus(r: &mut Rd, ver: u32) -> Result<Obj> {
+     let parent = r.u32()?;
+     if parent == 0 {
+         r.u32()?; // audio device share set
+     }
+     let props = props(r, false)?;
+-    positioning(r)?;
++    positioning(r, ver, &props)?;
+     aux(r)?;
+     r.skip(1 + 2 + 4 + 1)?; // bits, max instances, channel config, HDR bits
+     r.skip(8)?; // recovery time, max duck volume
+@@ -659,7 +685,7 @@ fn bus(r: &mut Rd) -> Result<Obj> {
+     })
+ }
+ 
+-fn track(r: &mut Rd) -> Result<Obj> {
++fn track(r: &mut Rd, ver: u32) -> Result<Obj> {
+     r.u8()?; // flags
+     let ns = r.u32()?;
+     let mut sources = Vec::new();
+@@ -670,9 +696,13 @@ fn track(r: &mut Rd) -> Result<Obj> {
+     let mut clips = Vec::new();
+     let mut subtracks = 0;
+     if np > 0 {
+-        for _ in 0..r.count(np, 40)? {
++        let item_size = if ver > 132 { 44 } else { 40 };
++        for _ in 0..r.count(np, item_size)? {
+             let sub = r.u32()?;
+             let media = r.u32()?;
++            if ver > 132 {
++                r.u32()?; // eventID (added in bank version 133 / Wwise 2019.1)
++            }
+             clips.push(Clip {
+                 sub,
+                 media,
+@@ -690,7 +720,7 @@ fn track(r: &mut Rd) -> Result<Obj> {
+         let n = r.u32()?;
+         points(r, n)?;
+     }
+-    let base = base(r)?;
++    let base = base(r, ver)?;
+     let kind = r.u8()?;
+     let mut switch = None;
+     if kind == 3 {
+@@ -719,7 +749,7 @@ fn track(r: &mut Rd) -> Result<Obj> {
+ }
+ 
+ /// One object's body (after its type, size and id).
+-pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
++pub fn parse(t: u8, body: &[u8], ver: u32) -> Result<Obj> {
+     let r = &mut Rd::new(body);
+     let o = match t {
+         ty::STATE => {
+@@ -738,7 +768,7 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             let src = source(r)?;
+             Obj::Sound {
+                 src,
+-                base: base(r)?,
++                base: base(r, ver)?,
+             }
+         }
+         ty::ACTION => action(r)?,
+@@ -747,7 +777,7 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             Obj::Event { actions: r.ids(n)? }
+         }
+         ty::RANSEQ => {
+-            let base = base(r)?;
++            let base = base(r, ver)?;
+             let loop_count = r.u16()?;
+             r.skip(4)?;
+             let trans_time = r.f32()?;
+@@ -777,7 +807,7 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             }
+         }
+         ty::SWITCH => {
+-            let base = base(r)?;
++            let base = base(r, ver)?;
+             let state = r.u8()? == 1;
+             let group = r.u32()?;
+             let default = r.u32()?;
+@@ -804,14 +834,14 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             }
+         }
+         ty::MIXER => {
+-            let base = base(r)?;
++            let base = base(r, ver)?;
+             Obj::Mixer {
+                 base,
+                 children: children(r)?,
+             }
+         }
+         ty::LAYER => {
+-            let base = base(r)?;
++            let base = base(r, ver)?;
+             let children = children(r)?;
+             let n = r.u32()?;
+             for _ in 0..r.count(n, 15)? {
+@@ -829,10 +859,10 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             r.u8()?; // continuous validation
+             Obj::Layer { base, children }
+         }
+-        ty::BUS | ty::AUX_BUS => bus(r)?,
++        ty::BUS | ty::AUX_BUS => bus(r, ver)?,
+         ty::ATTENUATION => attenuation(r)?,
+         ty::SEGMENT => {
+-            let (base, children, _) = music(r, false)?;
++            let (base, children, _) = music(r, false, ver)?;
+             let duration = r.f64()?;
+             let n = r.u32()?;
+             let mut markers = Vec::new();
+@@ -850,9 +880,9 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+                 markers,
+             }
+         }
+-        ty::TRACK => track(r)?,
++        ty::TRACK => track(r, ver)?,
+         ty::MUSIC_SWITCH => {
+-            let (base, children, rules) = music(r, true)?;
++            let (base, children, rules) = music(r, true, ver)?;
+             let cont = r.u8()? != 0;
+             let depth = r.u32()?;
+             let d = r.count(depth, 5)?;
+@@ -872,7 +902,7 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+             }
+         }
+         ty::PLAYLIST => {
+-            let (base, children, rules) = music(r, true)?;
++            let (base, children, rules) = music(r, true, ver)?;
+             let n = r.u32()?;
+             let items = if n > 0 { Some(item(r, 0)?) } else { None };
+             Obj::Playlist {
+@@ -891,7 +921,7 @@ pub fn parse(t: u8, body: &[u8]) -> Result<Obj> {
+ }
+ 
+ /// The objects of a HIRC chunk: (type, id, object or the error reading it).
+-pub fn objects(hirc: &[u8]) -> Result<Vec<(u8, u32, Result<Obj>)>> {
++pub fn objects(hirc: &[u8], ver: u32) -> Result<Vec<(u8, u32, Result<Obj>)>> {
+     let r = &mut Rd::new(hirc);
+     let n = r.u32()?;
+     let mut v = Vec::new();
+@@ -903,7 +933,7 @@ pub fn objects(hirc: &[u8]) -> Result<Vec<(u8, u32, Result<Obj>)>> {
+             return Err("an object smaller than its id".into());
+         }
+         let id = u32::from_le_bytes(body[..4].try_into().unwrap());
+-        v.push((t, id, parse(t, &body[4..])));
++        v.push((t, id, parse(t, &body[4..], ver)));
+     }
+     Ok(v)
+ }
+diff --git a/setup-rs/crates/wwise/src/lib.rs b/setup-rs/crates/wwise/src/lib.rs
+index 7c24f1b..9ebd6a8 100644
+--- a/setup-rs/crates/wwise/src/lib.rs
++++ b/setup-rs/crates/wwise/src/lib.rs
+@@ -1,7 +1,7 @@
+ //! `pmu wwise`: a Unity game's Wwise soundbanks, read once at port setup into the data of
+ //! ua_host's Wwise player (docs/wwise-player.md): per bank `<Bank>.uaww.json` (the objects step 1
+ //! plays) and `<Bank>.uaww.pak` (the media: Wwise Vorbis rebuilt as Ogg Vorbis, IMA ADPCM and PCM
+-//! as they are). Bank version 128 (Wwise 2017.2). The media are read and written one at a time:
++//! as they are). Bank versions 128, 132, 134 (Wwise 2017.2, 2018.1, 2019.1). The media are read and written one at a time:
+ //! a bank's DATA is never held in memory.
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::fs::{self, File};
+@@ -21,7 +21,7 @@ use hirc::{prop, Base, Obj, Props, Tree};
+ pub use rd::Result;
+ 
+ /// The bank versions this reader knows.
+-pub const VERSIONS: &[u32] = &[128];
++pub const VERSIONS: &[u32] = &[128, 132, 134];
+ pub const FORMAT: u32 = 1;
+ 
+ /// Wwise's release of a bank version (as docs/plugins.md lists them).
+@@ -205,7 +205,8 @@ fn bank(
+     log: &mut dyn FnMut(&str),
+ ) -> Result<Value> {
+     let name = stem(&b.path);
+-    let objs = hirc::objects(&b.hirc).map_err(|e| format!("{}: HIRC: {e}", b.path.display()))?;
++    let objs = hirc::objects(&b.hirc, b.version)
++        .map_err(|e| format!("{}: HIRC: {e}", b.path.display()))?;
+     let mut ok = Vec::new();
+     for (t, i, o) in &objs {
+         match o {
+diff --git a/setup-rs/crates/wwise/tests/madeup.rs b/setup-rs/crates/wwise/tests/madeup.rs
+index 2ae445e..3fd63dc 100644
+--- a/setup-rs/crates/wwise/tests/madeup.rs
++++ b/setup-rs/crates/wwise/tests/madeup.rs
+@@ -957,10 +957,70 @@ fn positioning_and_attenuations() {
+     let _ = std::fs::remove_dir_all(&d);
+ }
+ 
++#[test]
++fn bank_v134_positioning_track_and_music() {
++    let d = tmp("v134");
++    let mut h = Vec::new();
++    // Sound 11: v134 3D emitter with AttenuationID prop (0x46 = 950) and bEnableAttenuation=1 (uBits3d bit 3)
++    let mut b = B::default();
++    b.u32(0x0001_0001).u8(0).u32(5001).u32(16).u8(0); // PCM source
++    b.u8(0).u8(0).u8(0).u32(0).u32(0).u8(0); // fx, attach, bus, parent, prio
++    b.u8(1).u8(0x46).u32(950).u8(0); // props: AttenuationID = 950, no ranged
++    b.u8(0x03).u8(0x09); // v134 PositioningParams: override|has_3d (e3d_pos=0), uBits3d: spatial|bEnableAttenuation
++    b.u8(0).u8(0).u8(0).u16(0).u8(0).u8(0).u8(0).u8(0).u16(0); // aux, adv, states, rtpcs
++    obj(&mut h, 2, 11, b);
++    // Sound 12: v134 3D emitter with AttenuationID prop (0x46 = 950) but bEnableAttenuation=0 -> att 0
++    let mut b = B::default();
++    b.u32(0x0001_0001).u8(0).u32(5001).u32(16).u8(0);
++    b.u8(0).u8(0).u8(0).u32(0).u32(0).u8(0);
++    b.u8(1).u8(0x46).u32(950).u8(0);
++    b.u8(0x03).u8(0x01); // bEnableAttenuation = 0
++    b.u8(0).u8(0).u8(0).u16(0).u8(0).u8(0).u8(0).u8(0).u16(0);
++    obj(&mut h, 2, 12, b);
++    // MusicTrack 21: v134 AkTrackSrcInfo includes eventID u32 between media and fPlayAt
++    let mut b = B::default();
++    b.u8(0).u32(1); // flags, 1 source
++    b.u32(0x0001_0001).u8(0).u32(5001).u32(16).u8(0);
++    b.u32(1).u32(0).u32(5001).u32(0); // 1 clip: sub=0, media=5001, eventID=0 (v133+)
++    b.f64(0.0).f64(0.0).f64(0.0).f64(1000.0).u32(1); // at, begin, end, src, numSubTrack=1
++    b.u32(0); // 0 clip automations
++    base(&mut b, 0, 20, &[], None, None);
++    b.u8(0).u32(100); // eTrackType=Normal, iLookAheadTime
++    obj(&mut h, 11, 21, b);
++    // Playlist 30: v134 AkMusicTransDstRule includes 2-byte eJumpToType
++    let mut b = B::default();
++    music_head(&mut b, 0, &[20]);
++    b.u32(1); // 1 transition rule
++    b.u32(1).u32(u32::MAX).u32(1).u32(u32::MAX);
++    b.u32(250).u32(4).u32(0).u32(7).u32(0).u8(1); // src: fade_out 250
++    b.u32(100).u32(4).u32(0).u32(0).u32(0).u16(0).u16(0).u8(1).u8(0); // dst: fade_in 100 + eJumpToType (u16)
++    b.u8(0); // AllocTransObjectFlag = 0
++    b.u32(0); // 0 playlist items
++    obj(&mut h, 13, 30, b);
++    let media = vec![(5001u32, wem_pcm(1, 8))];
++    bank(&d.join("banks/Odyssey.bnk"), 134, 42, &media, &h, None);
++    let sum = wwise::run(
++        &d.join("banks"),
++        &d.join("out"),
++        &wwise::Opts::default(),
++        &mut |_| {},
++    )
++    .unwrap();
++    assert!(sum.problems.is_empty(), "{:?}", sum.problems);
++    let j = load(&d.join("out/Odyssey.uaww.json"));
++    assert_eq!(j["nodes"]["11"]["att"], "950");
++    assert_eq!(j["nodes"]["12"]["att"], "0");
++    assert_eq!(j["nodes"]["21"]["clips"][0]["media"], "5001");
++    assert_eq!(j["nodes"]["21"]["clips"][0]["src_ms"], 1000.0);
++    assert_eq!(j["nodes"]["30"]["rules"][0]["fade_out_ms"], 250);
++    assert_eq!(j["nodes"]["30"]["rules"][0]["fade_in_ms"], 100);
++    let _ = std::fs::remove_dir_all(&d);
++}
++
+ #[test]
+ fn other_versions_are_refused() {
+     let d = tmp("version");
+-    bank(&d.join("banks/Init.bnk"), 134, 1, &[], &[], None);
++    bank(&d.join("banks/Init.bnk"), 135, 1, &[], &[], None);
+     match wwise::run(
+         &d.join("banks"),
+         &d.join("out"),
+@@ -968,7 +1028,7 @@ fn other_versions_are_refused() {
+         &mut |_| {},
+     ) {
+         Err(wwise::Error::Unsupported(e)) => {
+-            assert!(e.contains("version 134 (Wwise 2019.1)"), "{e}")
++            assert!(e.contains("version 135 (Wwise 2019.2)"), "{e}")
+         }
+         r => panic!("{r:?}"),
+     }

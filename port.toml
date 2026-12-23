@@ -1,0 +1,141 @@
+# port.toml: a PortMaster port made for `pmu port new` / `pmu port package` (portmaster-unity, docs/porting.md).
+# Edit, then run `setup-rs/tools/pmu.sh port new altocollection --out <port folder>` to regenerate generated files.
+
+# the port: its folder in ports/ (name), the menu entry and launcher "<title>.sh" (title), the
+# route (mono-arm64), the patcher's time estimate, and PortMaster's listing (port.json)
+[port]
+name = "altocollection"
+title = "The Alto Collection"
+route = "mono-arm64"
+porter = ["Community Port"]
+desc = "Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode."
+desc_md = ""
+inst = "Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; downloads about 15 MB from Unity if donor APKs are not bundled)."
+inst_md = ""
+genres = ["action", "arcade", "sports"]
+availability = "paid"
+store = [{name = "Epic Games Store", gameurl = "https://store.epicgames.com/en-US/p/the-alto-collection", developerurl = "https://www.builtbysnowman.com/"}, {name = "Steam", gameurl = "https://store.steampowered.com/app/2837600/The_Alto_Collection/", developerurl = "https://www.builtbysnowman.com/"}]
+reqs = []
+setup_time = "about 15 to 25 minutes"
+exp = false
+ready_marker = ".setup_done"
+thanks = "Thanks to [Team Alto](https://thealtocollection.com/) and [Snowman](https://www.builtbysnowman.com/) for creating The Alto Collection, bringing both Alto's Adventure and Alto's Odyssey together with timeless art, dynamic weather, and unforgettable music."
+screenshot = "screenshot.png"
+cover = "cover.png"
+
+# what the player provides: the data folder the setup looks for, build kind, Unity version, and gameinfo.xml fields
+[game]
+data = "The Alto Collection_Data"
+build = "windows"
+unity_versions = ["2019.2.6f1"]
+what = "the Windows build of The Alto Collection (Unity 2019.2.6f1): its folder or the archive it came in (.zip, .7z, .tar.gz)"
+size_mb = 364
+setup_space_mb = 1600
+developer = "Team Alto"
+publisher = "Snowman"
+release_date = "2020-08-13"
+genre = "Action"
+url = "https://thealtocollection.com/"
+description = "Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode."
+
+# controls as PortMaster handhelds label their buttons (Nintendo layout: A right, B bottom)
+[controls]
+"D-Pad" = "Navigate menus"
+B = "Jump / Hold to backflip / Confirm"
+A = "Back / Cancel"
+X = "Toggle Wingsuit"
+Y = "Photo Mode toggle / action"
+"L1 / R1" = "Switch tabs"
+"L2 / R2" = "Zoom out / in (Photo Mode)"
+"Right Stick" = "Pan camera (Photo Mode)"
+Start = "Pause / Back"
+
+# Unity's 64-bit Android player: shipped as two small Unity Personal donor APKs built with tools/donor/build.sh
+[player]
+backend = "il2cpp"
+abi = "arm64-v8a"
+sha256 = {}
+# donors port new ships for the mono-arm64 route and game.unity_versions:
+#   donor-2019.2.6f1-il2cpp-arm64.apk, donor-2019.2.6f1-mono-armv7.apk
+donors = []
+
+# pmu convert's config:
+# - shaders: Windows Epic/Steam build ships Direct3D 11 shaders only (m_GraphicsAPIs = [2]); translate via pmhlslcc.
+# - textures: 1,833 MB decoded RGBA32 (mostly DXT1Crunched/DXT5/BC7) would OOM 1 GB handhelds without ASTC;
+#   on <= 1 GB devices (RG34XXSP, RG35XXSP/H/Plus, RG40XX, G350/R36S), scale 0.5x and ASTC 6x6 while keeping fonts/text crisp.
+# - audio: caps Adventure's DecompressOnLoad Vorbis PCM budget on 1 GB handhelds.
+[convert]
+steps = ["shaders", "settings", "audio", "quality", "textures"]
+
+[convert.shaders]
+from = ["d3d11"]
+
+[convert.settings]
+graphics_apis = [11]
+
+[convert.audio]
+pcm_budget_mb = 16
+lowmem_pcm_budget_mb = 8
+compressed_min_s = 2.0
+ram_mb = 1024
+
+[convert.textures]
+scale = 1.0
+block = [4, 4]
+lowmem_scale = 0.5
+lowmem_block = [6, 6]
+ram_mb = 1024
+sharp_names = "font|sdf|text"
+scale_sharp = 1.0
+sharp_block = [4, 4]
+quality = "medium"
+
+# pmu android-data: no VideoClip assets (video_shader = false); saves go to Application.persistentDataPath
+[android_data]
+asmpatch = "off"
+video_shader = false
+video_zero_copy = false
+swappy = "off"
+streaming_assets = "obb"
+data_path = false
+winbcl = "auto"
+name = "TheAltoCollection"
+package = "com.pmunity.altocollection"
+args = []
+
+# Alto's Odyssey uses Wwise 2019.1 (BankVersion 134) soundbanks in Windows/ (Mac/ and iOS/ contain unused v125 stubs).
+# Requires patches/portmaster-unity-wwise-v134.patch applied to portmaster-unity before building pmu.
+[wwise]
+banks = "StreamingAssets/Audio/GeneratedSoundBanks/Windows"
+
+# ua_host runtime environment (written to altocollection/port.env)
+[runtime]
+UA_PAD_NAME = "Xbox Wireless Controller"
+UA_PRESENT_THREAD = "1"
+
+# Low picture on every handheld (UA_PICTURE=high at the top of port.env skips it):
+# Leaves 720x480 (RG34XXSP) and 640x480 at full native resolution, while capping 1080p/HDMI displays to ~992x558.
+[runtime_low]
+UA_RENDER_PIXELS = "560000"
+
+[runtime_lowmem]
+
+[files]
+plugins = []
+managed = []
+assembly_patches = []
+hooks = {}
+extra = []
+own = ["altocollection/setup/patchscript"]
+
+[build]
+commands = []
+outputs = {}
+licenses = {}
+
+[[questions]]
+id = "TEXTURE_QUALITY"
+question = "Texture quality? High is recommended for crisp silhouettes and gradients."
+options = [["medium", "High (recommended)"], ["fast", "Fast (shorter setup)"]]
+default = "medium"
+convert_set = "textures.quality"

@@ -1,0 +1,6 @@
+Put your copy of The Alto Collection here, then launch The Alto Collection from the Ports menu:
+
+  the Windows build of The Alto Collection (Unity 2019.2.6f1): its folder or the archive it came in (.zip, .7z, .tar.gz).
+
+The first launch builds the game on the handheld (about 15 to 25 minutes, once); it uses up the game's
+folder here. Unity's Android player comes with the port (`donor/`: small games built with Unity for it, whose APKs carry the player); nothing is downloaded, no Wi-Fi. See ../README.md.

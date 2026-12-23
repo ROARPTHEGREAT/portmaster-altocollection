@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./The Alto Collection.sh</path>
+    <name>The Alto Collection</name>
+    <desc>Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode.</desc>
+    <releasedate>20200813T000000</releasedate>
+    <developer>Team Alto</developer>
+    <publisher>Snowman</publisher>
+    <genre>Action</genre>
+    <image>./altocollection/screenshot.png</image>
+  </game>
+</gameList>

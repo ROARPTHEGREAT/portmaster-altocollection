@@ -1,0 +1,146 @@
+name: Build PortMaster Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      donor_il2cpp_arm64_url:
+        description: "Optional URL for donor-2019.2.6f1-il2cpp-arm64.apk (leave blank to build personal Wi-Fi-fetch altocollection.zip with no Unity Editor needed)"
+        required: false
+        default: ""
+      donor_mono_armv7_url:
+        description: "Optional URL for donor-2019.2.6f1-mono-armv7.apk (leave blank to build personal Wi-Fi-fetch altocollection.zip with no Unity Editor needed)"
+        required: false
+        default: ""
+      portmaster_unity_ref:
+        description: "Optional portmaster-unity git ref/branch (default: main)"
+        required: false
+        default: ""
+
+jobs:
+  build-arm64:
+    # Native Linux ARM64 runner (public repos get ubuntu-24.04-arm free; for private repos without ARM64 runners, change to ubuntu-latest + docker/setup-qemu-action)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout portmaster-altocollection
+        uses: actions/checkout@v4
+
+      - name: Clone portmaster-unity (with submodules)
+        run: |
+          git clone --recurse-submodules https://github.com/wild1walker/portmaster-unity.git "$RUNNER_TEMP/portmaster-unity"
+          if [ -n "${{ inputs.portmaster_unity_ref }}" ]; then
+            git -C "$RUNNER_TEMP/portmaster-unity" checkout "${{ inputs.portmaster_unity_ref }}"
+            git -C "$RUNNER_TEMP/portmaster-unity" submodule update --init --recursive
+          fi
+
+      - name: Apply Wwise 2019.1 (BankVersion 132/134) patch
+        run: |
+          git -C "$RUNNER_TEMP/portmaster-unity" apply --check "$GITHUB_WORKSPACE/patches/portmaster-unity-wwise-v134.patch"
+          git -C "$RUNNER_TEMP/portmaster-unity" apply "$GITHUB_WORKSPACE/patches/portmaster-unity-wwise-v134.patch"
+
+      - name: Build ua-rust Docker image (native arm64)
+        run: |
+          docker build --platform linux/arm64 -t ua-rust \
+            -f "$RUNNER_TEMP/portmaster-unity/setup-rs/docker/Dockerfile.gcc10" \
+            "$RUNNER_TEMP/portmaster-unity/setup-rs/docker"
+
+      - name: Run Wwise v134 and check unit tests
+        run: |
+          PM="$RUNNER_TEMP/portmaster-unity"
+          RS_ROOT="$PM" RS_JOBS="$(nproc)" "$PM/setup-rs/tools/rs.sh" "$PM" \
+            cargo test --locked -p wwise -p check
+
+      - name: Build ua_host (arm64)
+        run: |
+          "$RUNNER_TEMP/portmaster-unity/runtime/build.sh"
+
+      - name: Build pmu (aarch64 musl, with Wwise v134)
+        run: |
+          "$RUNNER_TEMP/portmaster-unity/setup-rs/tools/build_pmu.sh" \
+            "$RUNNER_TEMP/portmaster-unity/tools/port/out/pmu"
+
+      - name: Smoke-test Unity 2019.2.6f1 CDN player fetch with built pmu
+        run: |
+          PMU="$RUNNER_TEMP/portmaster-unity/tools/port/out/pmu/pmu"
+          TMPP="$RUNNER_TEMP/test-player-2019.2.6f1"
+          rm -rf "$TMPP"
+          "$PMU" player fetch 2019.2.6f1 "$TMPP" --backend il2cpp --abi arm64-v8a --managed
+          ls -la "$TMPP/Variations/il2cpp/Release/Libs/arm64-v8a/"
+          ls "$TMPP/Variations/il2cpp/Managed/" | head -n 10
+          test -f "$TMPP/Variations/il2cpp/Release/Libs/arm64-v8a/libunity.so"
+          test -f "$TMPP/Variations/il2cpp/Release/Libs/arm64-v8a/libmain.so"
+          test -f "$TMPP/Variations/il2cpp/Managed/UnityEngine.dll"
+          rm -rf "$TMPP"
+
+      - name: Build pmhlslcc (aarch64 HLSLcc for D3D11 shaders)
+        run: |
+          ARCH=arm64 "$RUNNER_TEMP/portmaster-unity/tools/hlslcc/build.sh"
+
+      - name: Build Mono64 bridge and Unity 2019.2 Mono runtime (aarch64)
+        run: |
+          PM="$RUNNER_TEMP/portmaster-unity"
+          "$PM/runtime/mono64/build.sh"
+          "$PM/tools/mono64/build-mono.sh" 2019.2.6f1 "$PM/tools/mono64/work"
+
+      - name: Validate port.toml with pmu port new
+        run: |
+          PM="$RUNNER_TEMP/portmaster-unity"
+          "$PM/setup-rs/tools/pmu.sh" port new altocollection --out "$GITHUB_WORKSPACE"
+
+      - name: Package altocollection.zip (with donors if supplied, else personal Wi-Fi-fetch build)
+        env:
+          URL_IL2CPP: ${{ inputs.donor_il2cpp_arm64_url }}
+          URL_MONO: ${{ inputs.donor_mono_armv7_url }}
+        run: |
+          set -euo pipefail
+          PM="$RUNNER_TEMP/portmaster-unity"
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          if [ -n "$URL_IL2CPP" ] && [ -n "$URL_MONO" ]; then
+            DONORS="$RUNNER_TEMP/donors"
+            mkdir -p "$DONORS"
+            curl -fsSL "$URL_IL2CPP" -o "$DONORS/donor-2019.2.6f1-il2cpp-arm64.apk"
+            curl -fsSL "$URL_MONO" -o "$DONORS/donor-2019.2.6f1-mono-armv7.apk"
+            DONORS="$DONORS" "$PM/setup-rs/tools/pmu.sh" port package "$GITHUB_WORKSPACE" \
+              --donors "$DONORS" --out "$GITHUB_WORKSPACE/out"
+          else
+            STAGE="$RUNNER_TEMP/zip-stage"
+            P="$STAGE/altocollection"
+            rm -rf "$STAGE"
+            mkdir -p "$P/setup/mono64/2019.2" "$P/licenses"
+            cp "$GITHUB_WORKSPACE/The Alto Collection.sh" "$STAGE/"
+            cp -a "$GITHUB_WORKSPACE/altocollection/." "$P/"
+            cp "$PM/runtime/host/out/arm64/ua_host" "$P/ua_host"
+            if [ -d "$PM/runtime/relayout" ]; then
+              mkdir -p "$P/relayout"
+              cp "$PM/runtime/relayout/"*.txt "$P/relayout/" 2>/dev/null || true
+            fi
+            cp "$PM/tools/port/out/pmu/pmu" "$P/setup/pmu"
+            cp "$PM/tools/port/out/pmu/licenses/"* "$P/licenses/"
+            cp "$PM/tools/hlslcc/out/linux-arm64/pmhlslcc" "$P/setup/pmhlslcc"
+            cp "$PM/tools/hlslcc/out/linux-arm64/pmhlslcc.LICENSE.txt" "$P/licenses/LICENSE.pmhlslcc-HLSLcc.txt"
+            cp "$PM/runtime/mono64/out/arm64/libil2cpp_mono.so" "$P/setup/mono64/2019.2/libil2cpp.so"
+            for f in libmonobdwgc-2.0.so libMonoPosixHelper.so libmono-native.so; do
+              [ -f "$PM/tools/mono64/work/out/unity-2019.2-mbe/$f" ] && \
+                cp "$PM/tools/mono64/work/out/unity-2019.2-mbe/$f" "$P/setup/mono64/2019.2/$f"
+            done
+            cp "$GITHUB_WORKSPACE/LICENSE" "$P/licenses/LICENSE.port.txt"
+            cp "$PM/runtime/thirdparty/libhybris/LICENSE.Apache2" "$P/licenses/LICENSE.libhybris.txt"
+            for f in "$PM/runtime/media/out/arm64/licenses/"*; do
+              [ -f "$f" ] || continue
+              base=$(basename "$f")
+              cp "$f" "$P/licenses/LICENSE.${base%.*}.txt"
+            done
+            MSRC="$PM/tools/mono64/work/src/unity-2019.2-mbe"
+            [ -f "$MSRC/LICENSE" ] && cp "$MSRC/LICENSE" "$P/licenses/LICENSE.mono-2019.2.txt"
+            [ -f "$MSRC/external/bdwgc/README.QUICK" ] && cp "$MSRC/external/bdwgc/README.QUICK" "$P/licenses/LICENSE.bdwgc-2019.2.txt"
+            chmod 755 "$STAGE/The Alto Collection.sh" "$P/ua_host" "$P/setup/patchscript" "$P/setup/pmu" "$P/setup/pmhlslcc" "$P/setup/mono64/2019.2/"*.so
+            (cd "$STAGE" && zip -ry "$GITHUB_WORKSPACE/out/altocollection.zip" "The Alto Collection.sh" "altocollection")
+            ls -lh "$GITHUB_WORKSPACE/out/altocollection.zip"
+          fi
+
+      - name: Upload altocollection.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: altocollection-portmaster-zip
+          path: out/altocollection.zip

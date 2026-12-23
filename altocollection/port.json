@@ -1,0 +1,46 @@
+{
+    "version": 4,
+    "name": "altocollection.zip",
+    "items": [
+        "The Alto Collection.sh",
+        "altocollection"
+    ],
+    "items_opt": [],
+    "attr": {
+        "title": "The Alto Collection",
+        "porter": [
+            "Community Port"
+        ],
+        "desc": "Join Alto and his friends on an endless snowboarding and sandboarding journey across Alpine hills and majestic desert dunes. Includes both Alto's Adventure and Alto's Odyssey, with full story modes, Zen Mode, and Photo Mode.",
+        "desc_md": null,
+        "inst": "Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; downloads about 15 MB from Unity if donor APKs are not bundled).",
+        "inst_md": null,
+        "genres": [
+            "action",
+            "arcade",
+            "sports"
+        ],
+        "image": null,
+        "rtr": false,
+        "exp": false,
+        "runtime": [],
+        "store": [
+            {
+                "name": "Epic Games Store",
+                "gameurl": "https://store.epicgames.com/en-US/p/the-alto-collection",
+                "developerurl": "https://www.builtbysnowman.com/"
+            },
+            {
+                "name": "Steam",
+                "gameurl": "https://store.steampowered.com/app/2837600/The_Alto_Collection/",
+                "developerurl": "https://www.builtbysnowman.com/"
+            }
+        ],
+        "availability": "paid",
+        "reqs": [],
+        "arch": [
+            "aarch64"
+        ],
+        "min_glibc": ""
+    }
+}

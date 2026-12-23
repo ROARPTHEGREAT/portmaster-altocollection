@@ -1,0 +1,45 @@
+{
+ "audio": {
+  "compressed_min_s": 2.0,
+  "lowmem_pcm_budget_mb": 8,
+  "pcm_budget_mb": 16,
+  "ram_mb": 1024
+ },
+ "settings": {
+  "graphics_apis": [
+   11
+  ]
+ },
+ "shaders": {
+  "from": [
+   "d3d11"
+  ]
+ },
+ "steps": [
+  "shaders",
+  "settings",
+  "audio",
+  "quality",
+  "textures"
+ ],
+ "textures": {
+  "block": [
+   4,
+   4
+  ],
+  "lowmem_block": [
+   6,
+   6
+  ],
+  "lowmem_scale": 0.5,
+  "quality": "medium",
+  "ram_mb": 1024,
+  "scale": 1.0,
+  "scale_sharp": 1.0,
+  "sharp_block": [
+   4,
+   4
+  ],
+  "sharp_names": "font|sdf|text"
+ }
+}
