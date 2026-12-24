@@ -8,6 +8,14 @@
  "settings": {
   "graphics_apis": [
    11
+  ],
+  "stack_trace_types": [
+   1,
+   1,
+   0,
+   0,
+   1,
+   1
   ]
  },
  "shaders": {

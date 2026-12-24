@@ -25,7 +25,11 @@ Designed for the **Anbernic RG34XXSP** (Allwinner H700, quad Cortex-A53, Mali-G3
   - *Alto's Adventure* uses Unity `AudioClip` (FSB5) audio — works natively with `pmu convert` PCM budget capping (`8 MB` on 1 GB devices).
   - *Alto's Odyssey* uses **Wwise 2019.1 (`BankVersion 134`)** in `StreamingAssets/Audio/GeneratedSoundBanks/Windows/`. Because upstream `portmaster-unity` currently supports Wwise `BankVersion 128` only, this repository includes [`patches/portmaster-unity-wwise-v134.patch`](patches/portmaster-unity-wwise-v134.patch), which adds verified Wwise `132` / `134` HIRC parsing to `pmu wwise` and `crates/check`. At setup time, `pmu wwise` extracts the Vorbis codebooks from the player's own `AkSoundEngine.dll` and converts all Odyssey soundbanks for `ua_host`'s built-in Wwise player.
 - **Offline / DRM**: Epic Online Services (`EOSSDK-Win64-Shipping`) is answered cleanly by `ua_host`'s built-in EOS stub; the game runs fully offline.
-- **Gamepad & Console Mode**: Both `PlatformManager` classes run in console/gamepad mode (`UA_PAD_NAME="Xbox Wireless Controller"` matches `InControl`'s `XboxOneBluetoothAndroidUnityProfile`). No analog stick is required for core gameplay (Right Stick is used for Photo Mode panning).
+- **Gamepad & Console Mode**: Both `PlatformManager` classes run in console/gamepad mode (`UA_PAD_NAME="Xbox Wireless Controller"`). Because the Windows build ships `InControl.dll` compiled with `UNITY_STANDALONE_WIN`, `setup/hooks/post_convert` patches `InControl.Utility::GetPlatformName` to report `"Android"` so InControl selects `XboxOneBluetoothAndroidUnityProfile` (fixing Start/Select pause, D-Pad axes, and L2/R2 triggers). No analog stick is required for core gameplay (Right Stick is used for Photo Mode panning).
+- **Handheld Smoothness Patches (`setup/hooks/post_convert` & `port.env`)**:
+  - Skips full-scene `FindObjectsOfType` scans on `Action2` (`B`) release during active Gameplay in both Odyssey and Adventure (`Assembly-CSharp.dll`), eliminating ~74 ms frame hitches on button presses.
+  - Caps `TimeManager.MaxAllowedTimestep` from `0.33333` to `0.05` (max 2 physics steps/frame) in `globalgamemanagers` to prevent 500+ ms/frame Box2D catch-up spirals, and disables stack trace unwinding on non-error logs (`stack_trace_types = [1, 1, 0, 0, 1, 1]`).
+  - Sets `UA_THREAD_PRIORITY=1` (keeps 16 Unity background job threads below `UnityMain`), `ANDROID_SLES_SAMPLES=1024` (eliminates Wwise ALSA underruns), and `UA_GL_MEMO=0`.
 
 ## Controls
 

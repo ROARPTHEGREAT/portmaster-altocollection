@@ -72,6 +72,7 @@ from = ["d3d11"]
 
 [convert.settings]
 graphics_apis = [11]
+stack_trace_types = [1, 1, 0, 0, 1, 1]
 
 [convert.audio]
 pcm_budget_mb = 16
@@ -112,6 +113,9 @@ banks = "StreamingAssets/Audio/GeneratedSoundBanks/Windows"
 [runtime]
 UA_PAD_NAME = "Xbox Wireless Controller"
 UA_PRESENT_THREAD = "1"
+UA_THREAD_PRIORITY = "1"
+ANDROID_SLES_SAMPLES = "1024"
+UA_GL_MEMO = "0"
 
 # Low picture on every handheld (UA_PICTURE=high at the top of port.env skips it):
 # Leaves 720x480 (RG34XXSP) and 640x480 at full native resolution, while capping 1080p/HDMI displays to ~992x558.
@@ -124,7 +128,7 @@ UA_RENDER_PIXELS = "560000"
 plugins = []
 managed = []
 assembly_patches = []
-hooks = {}
+hooks = {post_convert = "hooks/post_convert.sh"}
 extra = []
 own = ["altocollection/setup/patchscript"]
 

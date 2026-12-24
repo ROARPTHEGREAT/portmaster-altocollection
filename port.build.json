@@ -38,6 +38,14 @@
    "settings": {
     "graphics_apis": [
      11
+    ],
+    "stack_trace_types": [
+     1,
+     1,
+     0,
+     0,
+     1,
+     1
     ]
    },
    "shaders": {
@@ -76,7 +84,9 @@
   "files": {
    "assembly_patches": [],
    "extra": [],
-   "hooks": {},
+   "hooks": {
+    "post_convert": "hooks/post_convert.sh"
+   },
    "managed": [],
    "own": [],
    "plugins": []
@@ -165,8 +175,11 @@
    }
   ],
   "runtime": {
+   "ANDROID_SLES_SAMPLES": "1024",
+   "UA_GL_MEMO": "0",
    "UA_PAD_NAME": "Xbox Wireless Controller",
-   "UA_PRESENT_THREAD": "1"
+   "UA_PRESENT_THREAD": "1",
+   "UA_THREAD_PRIORITY": "1"
   },
   "runtime_low": {
    "UA_RENDER_PIXELS": "560000"
@@ -187,6 +200,7 @@
   "altocollection/port.json",
   "altocollection/setup.txt",
   "altocollection/setup/convert.json",
+  "altocollection/setup/hooks/post_convert",
   "altocollection/setup/patchscript",
   "altocollection/setup/questions.lua",
   "altocollection/setup/setup.env",
