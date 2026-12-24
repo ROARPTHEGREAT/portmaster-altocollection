@@ -181,7 +181,70 @@ _alto_patch_at \
   '\053\016\000\000\000\000\000\000' \
   "Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall"
 
-# 18. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
+# 18. Assembly-CSharp.dll @ 0x7f47c (521340): Odyssey GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  521340 \
+  "0228de110006" \
+  "000000000000" \
+  '\000\000\000\000\000\000' \
+  "Odyssey GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze"
+
+# 19. Assembly-CSharp.dll @ 0x15608a (1400970): Adventure GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1400970 \
+  "0228a2630006" \
+  "000000000000" \
+  '\000\000\000\000\000\000' \
+  "Adventure GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze"
+
+# 20. Assembly-CSharp.dll @ 0x8096b (526699): Odyssey InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  526699 \
+  "28141200066ffe07000a6fc403000a2d1d" \
+  "2b0f000000000000000000000000000000" \
+  '\053\017\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
+  "Odyssey InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch"
+
+# 21. Assembly-CSharp.dll @ 0x157884 (1407108): Adventure InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1407108 \
+  "28dd6300066ffe07000a6fc403000a2d1d" \
+  "2b0f000000000000000000000000000000" \
+  '\053\017\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
+  "Adventure InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch"
+
+# 22. Assembly-CSharp.dll @ 0x45d20 (285984): Odyssey PoolManager::Update -> rate-limit tutorial spawns instead of single-frame burst
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  285984 \
+  "28bd03000a6fda0b00062c35" \
+  "2b3f00000000000000000000" \
+  '\053\077\000\000\000\000\000\000\000\000\000\000' \
+  "Odyssey PoolManager::Update -> rate-limit tutorial spawns instead of single-frame burst"
+
+# 23. Assembly-CSharp.dll @ 0x45d96 (286102): Odyssey PoolManager::Update -> cap spawnPerFrame to 1
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  286102 \
+  "07027bf708000432" \
+  "0717000000000032" \
+  '\007\027\000\000\000\000\000\062' \
+  "Odyssey PoolManager::Update -> cap spawnPerFrame to 1"
+
+# 24. Assembly-CSharp.dll @ 0x14da61 (1366625): Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1366625 \
+  "06027bde43000432" \
+  "0617000000000032" \
+  '\006\027\000\000\000\000\000\062' \
+  "Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1"
+
+# 25. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
 #    Caps Box2D/FixedUpdate catch-up to 2 steps/frame instead of 16.7, preventing
 #    500+ ms/frame physics spirals of death after a collision hitch.
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)
@@ -221,3 +284,13 @@ _alto_patch_timemanager() {
     "TimeManager.MaxAllowedTimestep 0.33333 -> 0.05 (at offset $off)"
 }
 _alto_patch_timemanager "$D/globalgamemanagers"
+
+# Generate data/jitwarm-seed.txt from the player's Assembly-CSharp.dll so ua_host
+# pre-compiles all Adventure & Odyssey MonoBehaviour/ScriptableObject methods ahead
+# of time (eliminating mid-stage Mono JIT stalls without a first-launch learning run).
+if [ -n "${GAMEDIR:-}" ] && [ -x "${S:-}/pmu" ] && [ -f "$D/Managed/Assembly-CSharp.dll" ]; then
+  mkdir -p "$GAMEDIR/data"
+  "$S/pmu" jitwarm-seed "$D/Managed" "$GAMEDIR/data/jitwarm-seed.txt" \
+    UnityEngine.MonoBehaviour UnityEngine.ScriptableObject \
+    || echo "post_convert: jitwarm-seed failed (non-fatal)"
+fi

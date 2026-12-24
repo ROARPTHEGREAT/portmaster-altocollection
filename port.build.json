@@ -178,15 +178,16 @@
    "ANDROID_SLES_SAMPLES": "1024",
    "UA_ASYNC_UPLOAD": "4,transient",
    "UA_GL_MEMO": "0",
+   "UA_JIT_WARM": "1",
+   "UA_JIT_WARM_DEFER": "0",
+   "UA_JIT_WARM_MS": "5",
+   "UA_LEARN": "0",
    "UA_MONO64_GC_SLICE": "3",
    "UA_PAD_NAME": "Xbox Wireless Controller",
    "UA_PRESENT_THREAD": "1",
    "UA_THREAD_PRIORITY": "1"
   },
-  "runtime_low": {
-   "UA_RENDER_PIXELS": "180000",
-   "UA_RENDER_SIZE": "480x320 480x360 480x480"
-  },
+  "runtime_low": {},
   "runtime_lowmem": {},
   "wwise": {
    "banks": "StreamingAssets/Audio/GeneratedSoundBanks/Windows"

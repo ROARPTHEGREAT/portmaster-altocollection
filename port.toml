@@ -112,6 +112,8 @@ args = []
 banks = "StreamingAssets/Audio/GeneratedSoundBanks/Windows"
 
 # ua_host runtime environment (written to altocollection/port.env)
+# Full native panel resolution (720x480 on RG34XXSP); GPU render time is ~4-12 ms/frame,
+# so stutters are eliminated on the CPU side via ahead-of-time JIT warming and C# patches.
 [runtime]
 UA_PAD_NAME = "Xbox Wireless Controller"
 UA_PRESENT_THREAD = "1"
@@ -120,12 +122,12 @@ ANDROID_SLES_SAMPLES = "1024"
 UA_GL_MEMO = "0"
 UA_MONO64_GC_SLICE = "3"
 UA_ASYNC_UPLOAD = "4,transient"
+UA_LEARN = "0"
+UA_JIT_WARM = "1"
+UA_JIT_WARM_DEFER = "0"
+UA_JIT_WARM_MS = "5"
 
-# Smooth lower-resolution handheld preset (hardware display-engine scaled on Allwinner H700 at zero GPU cost);
-# set UA_PICTURE=high at the top of port.env to render at full native resolution.
 [runtime_low]
-UA_RENDER_SIZE = "480x320 480x360 480x480"
-UA_RENDER_PIXELS = "180000"
 
 [runtime_lowmem]
 
