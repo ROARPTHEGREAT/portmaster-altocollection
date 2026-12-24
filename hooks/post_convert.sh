@@ -226,16 +226,16 @@ _alto_patch_at \
   '\006\027\000\000\000\000\000\062' \
   "Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1"
 
-# 23. globalgamemanagers: TimeManager FixedTimestep (0.02 -> 0.0166667 = 60 Hz) + MaxAllowedTimestep (0.33333 -> 0.05)
-#    Aligns Box2D/FixedUpdate 1:1 with ~60 Hz display refresh (eliminating 50 Hz vs 60 Hz micro-judder)
-#    and caps catch-up to ~3 steps/frame instead of 16.7, preventing physics spirals of death.
+# 23. globalgamemanagers: TimeManager MaxAllowedTimestep (0.33333 -> 0.05), keeping FixedTimestep at 0.02
+#    Caps Box2D/FixedUpdate catch-up to ~2.5 steps/frame instead of 16.7, preventing physics spirals of death,
+#    while keeping Unity's native 50 Hz FixedTimestep (which avoids 60 Hz beat judder on 59.57 Hz handheld panels).
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)
 #    via stdin (no ARG_MAX limit) so offset shifts from pmu convert do not break it.
 _alto_patch_timemanager() {
   local f="$1"
   [ -f "$f" ] || { echo "post_convert: missing $f (skipped: TimeManager)"; return 0; }
   local orig="0ad7a33c3baaaa3e0000803f8fc2f53c"
-  local repl="8988883ccdcc4c3d0000803f8fc2f53c"
+  local repl="0ad7a33ccdcc4c3d0000803f8fc2f53c"
   local off
   off=$(od -v -An -tx1 "$f" | awk -v p="$orig" -v r="$repl" '
     { gsub(/[ \t\r\n]/, ""); h = h $0 }
@@ -252,7 +252,7 @@ _alto_patch_timemanager() {
       }
     }')
   case "$off" in
-    -4) echo "post_convert: already applied: TimeManager 60Hz + MaxAllowedTimestep 0.05"; return 0 ;;
+    -4) echo "post_convert: already applied: TimeManager MaxAllowedTimestep 0.05"; return 0 ;;
     -1) echo "post_convert: TimeManager quartet not found in $(basename "$f"); skipping"; return 0 ;;
     -*) echo "post_convert: ambiguous TimeManager match ($off) in $(basename "$f"); skipping"; return 0 ;;
     ""|*[!0-9]*) echo "post_convert: invalid TimeManager offset ($off); skipping"; return 0 ;;
@@ -262,8 +262,8 @@ _alto_patch_timemanager() {
     "$off" \
     "$orig" \
     "$repl" \
-    '\211\210\210\074\315\314\114\075\000\000\200\077\217\302\365\074' \
-    "TimeManager FixedTimestep 60Hz + MaxAllowedTimestep 0.05 (at offset $off)"
+    '\012\327\243\074\315\314\114\075\000\000\200\077\217\302\365\074' \
+    "TimeManager MaxAllowedTimestep 0.05 (at offset $off)"
 }
 _alto_patch_timemanager "$D/globalgamemanagers"
 
