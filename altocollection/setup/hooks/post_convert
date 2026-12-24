@@ -226,7 +226,34 @@ _alto_patch_at \
   '\006\027\000\000\000\000\000\062' \
   "Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1"
 
-# 23. globalgamemanagers: TimeManager MaxAllowedTimestep (0.33333 -> 0.05), keeping FixedTimestep at 0.02
+# 23. Assembly-CSharp.dll @ 0x179635 (1545781): Odyssey SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1545781 \
+  "0728ac1200062c08" \
+  "2b0e000000000000" \
+  '\053\016\000\000\000\000\000\000' \
+  "Odyssey SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall"
+
+# 24. Assembly-CSharp.dll @ 0x14da17 (1366551): Adventure ItemPoolManager::Start -> skip stop-the-world GC.Collect stall
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1366551 \
+  "283806000a" \
+  "0000000000" \
+  '\000\000\000\000\000' \
+  "Adventure ItemPoolManager::Start -> skip stop-the-world GC.Collect stall"
+
+# 25. Assembly-CSharp.dll @ 0x172079 (1515641): Odyssey ItemManager.<Start> -> skip stop-the-world GC.Collect stall
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1515641 \
+  "283806000a" \
+  "0000000000" \
+  '\000\000\000\000\000' \
+  "Odyssey ItemManager.<Start> -> skip stop-the-world GC.Collect stall"
+
+# 26. globalgamemanagers: TimeManager MaxAllowedTimestep (0.33333 -> 0.05), keeping FixedTimestep at 0.02
 #    Caps Box2D/FixedUpdate catch-up to ~2.5 steps/frame instead of 16.7, preventing physics spirals of death,
 #    while keeping Unity's native 50 Hz FixedTimestep (which avoids 60 Hz beat judder on 59.57 Hz handheld panels).
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)
