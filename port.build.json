@@ -181,6 +181,7 @@
    "UA_JIT_WARM": "1",
    "UA_JIT_WARM_DEFER": "0",
    "UA_JIT_WARM_MS": "5",
+   "UA_KEYMAP": "select:back",
    "UA_LEARN": "0",
    "UA_MONO64_GC_SLICE": "3",
    "UA_PAD_NAME": "Xbox Wireless Controller",

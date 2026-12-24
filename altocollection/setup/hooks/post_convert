@@ -100,25 +100,7 @@ _alto_patch_at \
   '\002\173\333\105\000\004\027\232\012' \
   "Adventure GraphicsManager -> select built-in Low End mobile preset"
 
-# 9. Assembly-CSharp.dll @ 0x80893 (526483): Odyssey InputManager::Update -> disable Application.Quit on TitleScreen
-_alto_patch_at \
-  "$D/Managed/Assembly-CSharp.dll" \
-  526483 \
-  "281606000a" \
-  "0000000000" \
-  '\000\000\000\000\000' \
-  "Odyssey InputManager::Update -> disable Application.Quit on TitleScreen"
-
-# 10. Assembly-CSharp.dll @ 0x15775f (1406815): Adventure InputManager::Update -> disable Application.Quit on TitleScreen
-_alto_patch_at \
-  "$D/Managed/Assembly-CSharp.dll" \
-  1406815 \
-  "281606000a" \
-  "0000000000" \
-  '\000\000\000\000\000' \
-  "Adventure InputManager::Update -> disable Application.Quit on TitleScreen"
-
-# 11. Assembly-CSharp.dll @ 0x1709e3 (1509859): GameSelectionInputManager.<ChangeInputType> -> preserve selected button focus
+# 9. Assembly-CSharp.dll @ 0x1709e3 (1509859): GameSelectionInputManager.<ChangeInputType> -> preserve selected button focus
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1509859 \
@@ -127,7 +109,7 @@ _alto_patch_at \
   '\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
   "GameSelectionInputManager.<ChangeInputType> -> preserve selected button focus"
 
-# 12. Assembly-CSharp.dll @ 0x68257 (426583): ButtonSound::OnClick -> skip DebugManager.Instance.debugAudio NRE
+# 10. Assembly-CSharp.dll @ 0x68257 (426583): ButtonSound::OnClick -> skip DebugManager.Instance.debugAudio NRE
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   426583 \
@@ -136,7 +118,7 @@ _alto_patch_at \
   '\053\045\000\000\000\000\000\000\000\000\000\000' \
   "ButtonSound::OnClick -> skip DebugManager.Instance.debugAudio NRE"
 
-# 13. Assembly-CSharp.dll @ 0x68153 (426323): ButtonSound::OnHover -> skip DebugManager.Instance.debugAudio NRE
+# 11. Assembly-CSharp.dll @ 0x68153 (426323): ButtonSound::OnHover -> skip DebugManager.Instance.debugAudio NRE
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   426323 \
@@ -145,7 +127,7 @@ _alto_patch_at \
   '\053\045\000\000\000\000\000\000\000\000\000\000' \
   "ButtonSound::OnHover -> skip DebugManager.Instance.debugAudio NRE"
 
-# 14. Assembly-CSharp.dll @ 0x681ee (426478): ButtonSound::OnPress -> skip DebugManager.Instance.debugAudio NRE
+# 12. Assembly-CSharp.dll @ 0x681ee (426478): ButtonSound::OnPress -> skip DebugManager.Instance.debugAudio NRE
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   426478 \
@@ -154,7 +136,7 @@ _alto_patch_at \
   '\053\045\000\000\000\000\000\000\000\000\000\000' \
   "ButtonSound::OnPress -> skip DebugManager.Instance.debugAudio NRE"
 
-# 15. Assembly-CSharp.dll @ 0x7f56e (521582): Odyssey GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
+# 13. Assembly-CSharp.dll @ 0x7f56e (521582): Odyssey GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   521582 \
@@ -163,7 +145,7 @@ _alto_patch_at \
   '\052\000\000\000\000' \
   "Odyssey GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer"
 
-# 16. Assembly-CSharp.dll @ 0x15616e (1401198): Adventure GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
+# 14. Assembly-CSharp.dll @ 0x15616e (1401198): Adventure GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1401198 \
@@ -172,7 +154,7 @@ _alto_patch_at \
   '\052\000\000\000\000' \
   "Adventure GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer"
 
-# 17. Assembly-CSharp.dll @ 0x1847a9 (1591209): Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall
+# 15. Assembly-CSharp.dll @ 0x1847a9 (1591209): Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1591209 \
@@ -181,7 +163,7 @@ _alto_patch_at \
   '\053\016\000\000\000\000\000\000' \
   "Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall"
 
-# 18. Assembly-CSharp.dll @ 0x7f47c (521340): Odyssey GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
+# 16. Assembly-CSharp.dll @ 0x7f47c (521340): Odyssey GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   521340 \
@@ -190,7 +172,7 @@ _alto_patch_at \
   '\000\000\000\000\000\000' \
   "Odyssey GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze"
 
-# 19. Assembly-CSharp.dll @ 0x15608a (1400970): Adventure GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
+# 17. Assembly-CSharp.dll @ 0x15608a (1400970): Adventure GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1400970 \
@@ -199,7 +181,7 @@ _alto_patch_at \
   '\000\000\000\000\000\000' \
   "Adventure GameStateManager::PauseGame -> skip pause UnloadUnusedAssets freeze"
 
-# 20. Assembly-CSharp.dll @ 0x8096b (526699): Odyssey InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
+# 18. Assembly-CSharp.dll @ 0x8096b (526699): Odyssey InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   526699 \
@@ -208,7 +190,7 @@ _alto_patch_at \
   '\053\017\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
   "Odyssey InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch"
 
-# 21. Assembly-CSharp.dll @ 0x157884 (1407108): Adventure InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
+# 19. Assembly-CSharp.dll @ 0x157884 (1407108): Adventure InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1407108 \
@@ -217,7 +199,7 @@ _alto_patch_at \
   '\053\017\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
   "Adventure InputManager::Update -> skip Command.WasReleased FindObjectsOfType hitch"
 
-# 22. Assembly-CSharp.dll @ 0x45d20 (285984): Odyssey PoolManager::Update -> rate-limit tutorial spawns instead of single-frame burst
+# 20. Assembly-CSharp.dll @ 0x45d20 (285984): Odyssey PoolManager::Update -> rate-limit tutorial spawns instead of single-frame burst
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   285984 \
@@ -226,7 +208,7 @@ _alto_patch_at \
   '\053\077\000\000\000\000\000\000\000\000\000\000' \
   "Odyssey PoolManager::Update -> rate-limit tutorial spawns instead of single-frame burst"
 
-# 23. Assembly-CSharp.dll @ 0x45d96 (286102): Odyssey PoolManager::Update -> cap spawnPerFrame to 1
+# 21. Assembly-CSharp.dll @ 0x45d96 (286102): Odyssey PoolManager::Update -> cap spawnPerFrame to 1
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   286102 \
@@ -235,7 +217,7 @@ _alto_patch_at \
   '\007\027\000\000\000\000\000\062' \
   "Odyssey PoolManager::Update -> cap spawnPerFrame to 1"
 
-# 24. Assembly-CSharp.dll @ 0x14da61 (1366625): Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1
+# 22. Assembly-CSharp.dll @ 0x14da61 (1366625): Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1366625 \
@@ -244,16 +226,16 @@ _alto_patch_at \
   '\006\027\000\000\000\000\000\062' \
   "Adventure ItemPoolManager::Update -> cap spawnPerFrame to 1"
 
-# 25. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
-#    Caps Box2D/FixedUpdate catch-up to 2 steps/frame instead of 16.7, preventing
-#    500+ ms/frame physics spirals of death after a collision hitch.
+# 23. globalgamemanagers: TimeManager FixedTimestep (0.02 -> 0.0166667 = 60 Hz) + MaxAllowedTimestep (0.33333 -> 0.05)
+#    Aligns Box2D/FixedUpdate 1:1 with ~60 Hz display refresh (eliminating 50 Hz vs 60 Hz micro-judder)
+#    and caps catch-up to ~3 steps/frame instead of 16.7, preventing physics spirals of death.
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)
 #    via stdin (no ARG_MAX limit) so offset shifts from pmu convert do not break it.
 _alto_patch_timemanager() {
   local f="$1"
   [ -f "$f" ] || { echo "post_convert: missing $f (skipped: TimeManager)"; return 0; }
   local orig="0ad7a33c3baaaa3e0000803f8fc2f53c"
-  local repl="0ad7a33ccdcc4c3d0000803f8fc2f53c"
+  local repl="8988883ccdcc4c3d0000803f8fc2f53c"
   local off
   off=$(od -v -An -tx1 "$f" | awk -v p="$orig" -v r="$repl" '
     { gsub(/[ \t\r\n]/, ""); h = h $0 }
@@ -270,7 +252,7 @@ _alto_patch_timemanager() {
       }
     }')
   case "$off" in
-    -4) echo "post_convert: already applied: TimeManager.MaxAllowedTimestep 0.05"; return 0 ;;
+    -4) echo "post_convert: already applied: TimeManager 60Hz + MaxAllowedTimestep 0.05"; return 0 ;;
     -1) echo "post_convert: TimeManager quartet not found in $(basename "$f"); skipping"; return 0 ;;
     -*) echo "post_convert: ambiguous TimeManager match ($off) in $(basename "$f"); skipping"; return 0 ;;
     ""|*[!0-9]*) echo "post_convert: invalid TimeManager offset ($off); skipping"; return 0 ;;
@@ -280,8 +262,8 @@ _alto_patch_timemanager() {
     "$off" \
     "$orig" \
     "$repl" \
-    '\012\327\243\074\315\314\114\075\000\000\200\077\217\302\365\074' \
-    "TimeManager.MaxAllowedTimestep 0.33333 -> 0.05 (at offset $off)"
+    '\211\210\210\074\315\314\114\075\000\000\200\077\217\302\365\074' \
+    "TimeManager FixedTimestep 60Hz + MaxAllowedTimestep 0.05 (at offset $off)"
 }
 _alto_patch_timemanager "$D/globalgamemanagers"
 

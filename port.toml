@@ -126,6 +126,7 @@ UA_LEARN = "0"
 UA_JIT_WARM = "1"
 UA_JIT_WARM_DEFER = "0"
 UA_JIT_WARM_MS = "5"
+UA_KEYMAP = "select:back"
 
 [runtime_low]
 

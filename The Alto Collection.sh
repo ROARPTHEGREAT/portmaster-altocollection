@@ -23,7 +23,15 @@ get_controls
 # from your copy in ports/altocollection/gamedata/ (see README.md there). Made with `pmu port new`
 # (mono-arm64 route).
 
-GAMEDIR="/$directory/ports/altocollection"
+# Resolve GAMEDIR robustly across StockOS MOD (TF1/TF2 uppercase PORTS) and standard PortMaster CFWs
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ -d "$SCRIPT_DIR/altocollection" ]; then
+  GAMEDIR="$SCRIPT_DIR/altocollection"
+elif [ -d "/$directory/PORTS/altocollection" ]; then
+  GAMEDIR="/$directory/PORTS/altocollection"
+else
+  GAMEDIR="/$directory/ports/altocollection"
+fi
 cd "$GAMEDIR" || exit 1
 mv -f "$GAMEDIR/log.txt" "$GAMEDIR/log.prev.txt" 2>/dev/null
 > "$GAMEDIR/log.txt" && exec > >(tee "$GAMEDIR/log.txt") 2>&1
@@ -167,7 +175,9 @@ if [ "${UA_LEARN:-1}" != 0 ] && [ "$(cat "$GAMEDIR/data/learn.stamp" 2>/dev/null
   rm -rf "$L"
 fi
 
-$GPTOKEYB2 "ua_host" -c "$GAMEDIR/altocollection.ini" &   # exit hotkey only
+# Start gptokeyb solely for PortMaster's exit hotkey (Select+Start / Menu+Start on StockOS MOD, muOS, Knulli, etc.);
+# all in-game controls are handled natively by ua_host's SDL2 GameController bridge.
+$GPTOKEYB "ua_host" &
 pm_platform_helper "$GAMEDIR/ua_host"
 
 ./ua_host "$GAMEDIR"
