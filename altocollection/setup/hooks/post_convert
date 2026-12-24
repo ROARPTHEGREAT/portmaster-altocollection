@@ -29,9 +29,6 @@ _alto_patch_at() {
 }
 
 # 1. InControl.dll @ 0x10d34 (68916): InControl.Utility::GetPlatformName -> Android
-#    Windows-compiled InControl calls GetWindowsVersion() instead of SystemInfo.operatingSystem,
-#    causing Android profiles to be rejected. Load existing #US string "Android" (0x7000f27d)
-#    so InControl selects XboxOneBluetoothAndroidUnityProfile for UA_PAD_NAME='Xbox Wireless Controller'.
 _alto_patch_at \
   "$D/Managed/InControl.dll" \
   68916 \
@@ -40,7 +37,25 @@ _alto_patch_at \
   '\162\175\362\000\160' \
   "InControl.Utility::GetPlatformName -> Android"
 
-# 2. Assembly-CSharp.dll @ 0x80999 (526745): Odyssey InputManager::Update -> skip FindObjectsOfType in Gameplay
+# 2. InControl.dll @ 0x7f38 (32568): InControl.InputManager::add_OnActiveDeviceChanged -> notify activeDevice immediately
+_alto_patch_at \
+  "$D/Managed/InControl.dll" \
+  32568 \
+  "7ef20200040a060b0702283a00000a740700001b0c7ff20200040807281500002b0a060733e02a" \
+  "7ef202000402283a00000a740700001b80f2020004027ef8020004252c066f0801000a2a26262a" \
+  '\176\362\002\000\004\002\050\072\000\000\012\164\007\000\000\033\200\362\002\000\004\002\176\370\002\000\004\045\054\006\157\010\001\000\012\052\046\046\052' \
+  "InControl.InputManager::add_OnActiveDeviceChanged -> notify activeDevice immediately"
+
+# 3. InControl.dll @ 0x8783 (34691): InControl.InputManager::AttachDevice -> auto-activate first attached controller
+_alto_patch_at \
+  "$D/Managed/InControl.dll" \
+  34691 \
+  "7ef70200047e56040004252d17267e55040004fe0615090006731601000a2580560400046f1701000a" \
+  "28330300067e3702000433180228340300067ef20200042c0b7ef2020004026f0801000a0000000000" \
+  '\050\063\003\000\006\176\067\002\000\004\063\030\002\050\064\003\000\006\176\362\002\000\004\054\013\176\362\002\000\004\002\157\010\001\000\012\000\000\000\000\000' \
+  "InControl.InputManager::AttachDevice -> auto-activate first attached controller"
+
+# 4. Assembly-CSharp.dll @ 0x80999 (526745): Odyssey InputManager::Update -> skip FindObjectsOfType in Gameplay
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   526745 \
@@ -49,7 +64,7 @@ _alto_patch_at \
   '\176\031\026\000\004\033\073\135\001\000\000\000\000\000\000\000\000\000' \
   "Odyssey InputManager::Update -> skip FindObjectsOfType in Gameplay"
 
-# 3. Assembly-CSharp.dll @ 0x1578b2 (1407154): Adventure InputManager::Update -> skip FindObjectsOfType in Gameplay
+# 5. Assembly-CSharp.dll @ 0x1578b2 (1407154): Adventure InputManager::Update -> skip FindObjectsOfType in Gameplay
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1407154 \
@@ -58,7 +73,7 @@ _alto_patch_at \
   '\176\247\105\000\004\033\073\200\001\000\000\000\000\000\000\000\000\000' \
   "Adventure InputManager::Update -> skip FindObjectsOfType in Gameplay"
 
-# 4. Assembly-CSharp.dll @ 0x177856 (1538134): SplashScreen.<WarmUpShaders> -> disable FANCY_ON noise shader (noiseless variants)
+# 6. Assembly-CSharp.dll @ 0x177856 (1538134): SplashScreen.<WarmUpShaders> -> disable FANCY_ON noise shader (noiseless variants)
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1538134 \
@@ -67,7 +82,7 @@ _alto_patch_at \
   '\002\026\175\006\120\000\004' \
   "SplashScreen.<WarmUpShaders> -> disable FANCY_ON noise shader (noiseless variants)"
 
-# 5. Assembly-CSharp.dll @ 0x7ff9e (524190): Odyssey GraphicsManager -> select built-in Low End mobile preset
+# 7. Assembly-CSharp.dll @ 0x7ff9e (524190): Odyssey GraphicsManager -> select built-in Low End mobile preset
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   524190 \
@@ -76,7 +91,7 @@ _alto_patch_at \
   '\002\173\102\026\000\004\027\232\012' \
   "Odyssey GraphicsManager -> select built-in Low End mobile preset"
 
-# 6. Assembly-CSharp.dll @ 0x156c0e (1403918): Adventure GraphicsManager -> select built-in Low End mobile preset
+# 8. Assembly-CSharp.dll @ 0x156c0e (1403918): Adventure GraphicsManager -> select built-in Low End mobile preset
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1403918 \
@@ -85,7 +100,7 @@ _alto_patch_at \
   '\002\173\333\105\000\004\027\232\012' \
   "Adventure GraphicsManager -> select built-in Low End mobile preset"
 
-# 7. Assembly-CSharp.dll @ 0x80893 (526483): Odyssey InputManager::Update -> disable Application.Quit on TitleScreen
+# 9. Assembly-CSharp.dll @ 0x80893 (526483): Odyssey InputManager::Update -> disable Application.Quit on TitleScreen
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   526483 \
@@ -94,7 +109,7 @@ _alto_patch_at \
   '\000\000\000\000\000' \
   "Odyssey InputManager::Update -> disable Application.Quit on TitleScreen"
 
-# 8. Assembly-CSharp.dll @ 0x15775f (1406815): Adventure InputManager::Update -> disable Application.Quit on TitleScreen
+# 10. Assembly-CSharp.dll @ 0x15775f (1406815): Adventure InputManager::Update -> disable Application.Quit on TitleScreen
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1406815 \
@@ -103,7 +118,70 @@ _alto_patch_at \
   '\000\000\000\000\000' \
   "Adventure InputManager::Update -> disable Application.Quit on TitleScreen"
 
-# 9. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
+# 11. Assembly-CSharp.dll @ 0x1709e3 (1509859): GameSelectionInputManager.<ChangeInputType> -> preserve selected button focus
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1509859 \
+  "7eb90300042c0b7eb9030004147d7d4c0004" \
+  "000000000000000000000000000000000000" \
+  '\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000' \
+  "GameSelectionInputManager.<ChangeInputType> -> preserve selected button focus"
+
+# 12. Assembly-CSharp.dll @ 0x68257 (426583): ButtonSound::OnClick -> skip DebugManager.Instance.debugAudio NRE
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  426583 \
+  "28eb04000a7bee1500042c1b" \
+  "2b2500000000000000000000" \
+  '\053\045\000\000\000\000\000\000\000\000\000\000' \
+  "ButtonSound::OnClick -> skip DebugManager.Instance.debugAudio NRE"
+
+# 13. Assembly-CSharp.dll @ 0x68153 (426323): ButtonSound::OnHover -> skip DebugManager.Instance.debugAudio NRE
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  426323 \
+  "28eb04000a7bee1500042c1b" \
+  "2b2500000000000000000000" \
+  '\053\045\000\000\000\000\000\000\000\000\000\000' \
+  "ButtonSound::OnHover -> skip DebugManager.Instance.debugAudio NRE"
+
+# 14. Assembly-CSharp.dll @ 0x681ee (426478): ButtonSound::OnPress -> skip DebugManager.Instance.debugAudio NRE
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  426478 \
+  "28eb04000a7bee1500042c1b" \
+  "2b2500000000000000000000" \
+  '\053\045\000\000\000\000\000\000\000\000\000\000' \
+  "ButtonSound::OnPress -> skip DebugManager.Instance.debugAudio NRE"
+
+# 15. Assembly-CSharp.dll @ 0x7f56e (521582): Odyssey GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  521582 \
+  "7e19160004" \
+  "2a00000000" \
+  '\052\000\000\000\000' \
+  "Odyssey GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer"
+
+# 16. Assembly-CSharp.dll @ 0x15616e (1401198): Adventure GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1401198 \
+  "7ea7450004" \
+  "2a00000000" \
+  '\052\000\000\000\000' \
+  "Adventure GameStateManager::Update -> disable mid-run UnloadUnusedAssets timer"
+
+# 17. Assembly-CSharp.dll @ 0x1847a9 (1591209): Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1591209 \
+  "07285e6400062c08" \
+  "2b0e000000000000" \
+  '\053\016\000\000\000\000\000\000' \
+  "Adventure SocialManager.<PrepareEndOfRunShare> -> skip end-of-run ReadPixels + GC.Collect stall"
+
+# 18. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
 #    Caps Box2D/FixedUpdate catch-up to 2 steps/frame instead of 16.7, preventing
 #    500+ ms/frame physics spirals of death after a collision hitch.
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)

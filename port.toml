@@ -61,8 +61,10 @@ donors = []
 
 # pmu convert's config:
 # - shaders: Windows Epic/Steam build ships Direct3D 11 shaders only (m_GraphicsAPIs = [2]); translate via pmhlslcc.
-# - textures: 1,833 MB decoded RGBA32 (mostly DXT1Crunched/DXT5/BC7) would OOM 1 GB handhelds without ASTC;
-#   on <= 1 GB devices (RG34XXSP, RG35XXSP/H/Plus, RG40XX, G350/R36S), scale 0.5x and ASTC 6x6 while keeping fonts/text crisp.
+# - textures: 1,572 MB of the 1,922 MB decoded RGBA32 pixels come from 187 1920x1080 SplashSF* frames
+#   (Unity Sprites whose rects pmu convert rescales cleanly), while UI/game menus use NGUI UIAtlas textures
+#   whose hardcoded pixel rects break if scaled. Keep all NGUI/game textures at 1.0x ASTC 6x6 (8x8 on <= 1 GB)
+#   and downscale only ^SplashSF frames to 0.5x ASTC 8x8 (~58 MB total instead of ~455 MB).
 # - audio: caps Adventure's DecompressOnLoad Vorbis PCM budget on 1 GB handhelds.
 [convert]
 steps = ["shaders", "settings", "audio", "quality", "textures"]
@@ -81,14 +83,14 @@ compressed_min_s = 2.0
 ram_mb = 1024
 
 [convert.textures]
-scale = 0.5
+scale = 1.0
 block = [6, 6]
-lowmem_scale = 0.5
+lowmem_scale = 1.0
 lowmem_block = [8, 8]
 ram_mb = 1024
-sharp_names = "font.*hd|sdf|text"
-scale_sharp = 1.0
-sharp_block = [4, 4]
+sharp_names = "^SplashSF"
+scale_sharp = 0.5
+sharp_block = [8, 8]
 quality = "medium"
 
 # pmu android-data: no VideoClip assets (video_shader = false); saves go to Application.persistentDataPath
@@ -116,7 +118,7 @@ UA_PRESENT_THREAD = "1"
 UA_THREAD_PRIORITY = "1"
 ANDROID_SLES_SAMPLES = "1024"
 UA_GL_MEMO = "0"
-UA_MONO64_ASSEMBLIES = "scripting"
+UA_MONO64_GC_SLICE = "3"
 UA_ASYNC_UPLOAD = "4,transient"
 
 # Smooth lower-resolution handheld preset (hardware display-engine scaled on Allwinner H700 at zero GPU cost);

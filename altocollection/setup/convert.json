@@ -39,15 +39,15 @@
    8,
    8
   ],
-  "lowmem_scale": 0.5,
+  "lowmem_scale": 1.0,
   "quality": "medium",
   "ram_mb": 1024,
-  "scale": 0.5,
-  "scale_sharp": 1.0,
+  "scale": 1.0,
+  "scale_sharp": 0.5,
   "sharp_block": [
-   4,
-   4
+   8,
+   8
   ],
-  "sharp_names": "font.*hd|sdf|text"
+  "sharp_names": "^SplashSF"
  }
 }
