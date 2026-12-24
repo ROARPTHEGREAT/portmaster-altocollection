@@ -28,12 +28,10 @@ _alto_patch_at() {
   echo "post_convert: patched $label"
 }
 
-# 1. InControl.dll: InControl.Utility::GetPlatformName (file offset 0x10d34 = 68916)
-#    Windows-compiled InControl unconditionally calls GetWindowsVersion() instead of
-#    SystemInfo.operatingSystem, causing all Android profiles to be rejected and falling
-#    back to Xbox360WindowsUnityProfile (dead Start/Select, L2/R2 firing Pause/Command,
-#    mis-mapped D-Pad). Load the existing #US string "Android" (0x7000f27d) so InControl
-#    selects XboxOneBluetoothAndroidUnityProfile for UA_PAD_NAME='Xbox Wireless Controller'.
+# 1. InControl.dll @ 0x10d34 (68916): InControl.Utility::GetPlatformName -> Android
+#    Windows-compiled InControl calls GetWindowsVersion() instead of SystemInfo.operatingSystem,
+#    causing Android profiles to be rejected. Load existing #US string "Android" (0x7000f27d)
+#    so InControl selects XboxOneBluetoothAndroidUnityProfile for UA_PAD_NAME='Xbox Wireless Controller'.
 _alto_patch_at \
   "$D/Managed/InControl.dll" \
   68916 \
@@ -42,10 +40,7 @@ _alto_patch_at \
   '\162\175\362\000\160' \
   "InControl.Utility::GetPlatformName -> Android"
 
-# 2. Assembly-CSharp.dll: Odyssey InputManager::Update (file offset 0x80999 = 526745)
-#    Skip full-scene FindObjectsOfType<ChangeGameState> / FindObjectsOfType<UIButton>
-#    scans (~74 ms hitch per B/Action2 press) while GameStateManager.currentGameState == Gameplay (5).
-#    Replaces the dead 18-byte AchievementManager.overlayOpen check in-place (zero branch shift).
+# 2. Assembly-CSharp.dll @ 0x80999 (526745): Odyssey InputManager::Update -> skip FindObjectsOfType in Gameplay
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   526745 \
@@ -54,8 +49,7 @@ _alto_patch_at \
   '\176\031\026\000\004\033\073\135\001\000\000\000\000\000\000\000\000\000' \
   "Odyssey InputManager::Update -> skip FindObjectsOfType in Gameplay"
 
-# 3. Assembly-CSharp.dll: Adventure Alto.Adventure.InputManager::Update (file offset 0x1578b2 = 1407154)
-#    Same fix for Alto's Adventure (Alto.Adventure.GameStateManager.currentGameState == Gameplay (5)).
+# 3. Assembly-CSharp.dll @ 0x1578b2 (1407154): Adventure InputManager::Update -> skip FindObjectsOfType in Gameplay
 _alto_patch_at \
   "$D/Managed/Assembly-CSharp.dll" \
   1407154 \
@@ -64,7 +58,52 @@ _alto_patch_at \
   '\176\247\105\000\004\033\073\200\001\000\000\000\000\000\000\000\000\000' \
   "Adventure InputManager::Update -> skip FindObjectsOfType in Gameplay"
 
-# 4. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
+# 4. Assembly-CSharp.dll @ 0x177856 (1538134): SplashScreen.<WarmUpShaders> -> disable FANCY_ON noise shader (noiseless variants)
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1538134 \
+  "02177d06500004" \
+  "02167d06500004" \
+  '\002\026\175\006\120\000\004' \
+  "SplashScreen.<WarmUpShaders> -> disable FANCY_ON noise shader (noiseless variants)"
+
+# 5. Assembly-CSharp.dll @ 0x7ff9e (524190): Odyssey GraphicsManager -> select built-in Low End mobile preset
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  524190 \
+  "027b42160004079a0a" \
+  "027b42160004179a0a" \
+  '\002\173\102\026\000\004\027\232\012' \
+  "Odyssey GraphicsManager -> select built-in Low End mobile preset"
+
+# 6. Assembly-CSharp.dll @ 0x156c0e (1403918): Adventure GraphicsManager -> select built-in Low End mobile preset
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1403918 \
+  "027bdb450004079a0a" \
+  "027bdb450004179a0a" \
+  '\002\173\333\105\000\004\027\232\012' \
+  "Adventure GraphicsManager -> select built-in Low End mobile preset"
+
+# 7. Assembly-CSharp.dll @ 0x80893 (526483): Odyssey InputManager::Update -> disable Application.Quit on TitleScreen
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  526483 \
+  "281606000a" \
+  "0000000000" \
+  '\000\000\000\000\000' \
+  "Odyssey InputManager::Update -> disable Application.Quit on TitleScreen"
+
+# 8. Assembly-CSharp.dll @ 0x15775f (1406815): Adventure InputManager::Update -> disable Application.Quit on TitleScreen
+_alto_patch_at \
+  "$D/Managed/Assembly-CSharp.dll" \
+  1406815 \
+  "281606000a" \
+  "0000000000" \
+  '\000\000\000\000\000' \
+  "Adventure InputManager::Update -> disable Application.Quit on TitleScreen"
+
+# 9. globalgamemanagers: TimeManager.MaxAllowedTimestep (0.33333f -> 0.05f)
 #    Caps Box2D/FixedUpdate catch-up to 2 steps/frame instead of 16.7, preventing
 #    500+ ms/frame physics spirals of death after a collision hitch.
 #    Locates the unique 16-byte TimeManager float quartet (0.02, 0.33333, 1.0, 0.03)

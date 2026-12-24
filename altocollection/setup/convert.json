@@ -32,22 +32,22 @@
  ],
  "textures": {
   "block": [
-   4,
-   4
-  ],
-  "lowmem_block": [
    6,
    6
+  ],
+  "lowmem_block": [
+   8,
+   8
   ],
   "lowmem_scale": 0.5,
   "quality": "medium",
   "ram_mb": 1024,
-  "scale": 1.0,
+  "scale": 0.5,
   "scale_sharp": 1.0,
   "sharp_block": [
    4,
    4
   ],
-  "sharp_names": "font|sdf|text"
+  "sharp_names": "font.*hd|sdf|text"
  }
 }

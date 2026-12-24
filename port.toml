@@ -81,12 +81,12 @@ compressed_min_s = 2.0
 ram_mb = 1024
 
 [convert.textures]
-scale = 1.0
-block = [4, 4]
+scale = 0.5
+block = [6, 6]
 lowmem_scale = 0.5
-lowmem_block = [6, 6]
+lowmem_block = [8, 8]
 ram_mb = 1024
-sharp_names = "font|sdf|text"
+sharp_names = "font.*hd|sdf|text"
 scale_sharp = 1.0
 sharp_block = [4, 4]
 quality = "medium"
@@ -116,11 +116,14 @@ UA_PRESENT_THREAD = "1"
 UA_THREAD_PRIORITY = "1"
 ANDROID_SLES_SAMPLES = "1024"
 UA_GL_MEMO = "0"
+UA_MONO64_ASSEMBLIES = "scripting"
+UA_ASYNC_UPLOAD = "4,transient"
 
-# Low picture on every handheld (UA_PICTURE=high at the top of port.env skips it):
-# Leaves 720x480 (RG34XXSP) and 640x480 at full native resolution, while capping 1080p/HDMI displays to ~992x558.
+# Smooth lower-resolution handheld preset (hardware display-engine scaled on Allwinner H700 at zero GPU cost);
+# set UA_PICTURE=high at the top of port.env to render at full native resolution.
 [runtime_low]
-UA_RENDER_PIXELS = "560000"
+UA_RENDER_SIZE = "480x320 480x360 480x480"
+UA_RENDER_PIXELS = "180000"
 
 [runtime_lowmem]
 

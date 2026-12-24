@@ -20,16 +20,19 @@ Designed for the **Anbernic RG34XXSP** (Allwinner H700, quad Cortex-A53, Mali-G3
 
 - **Engine**: Unity `2019.2.6f1` MonoBleedingEdge (.NET 4.x) — uses Unity's `unity-2019.2-mbe` Mono runtime for aarch64 Linux (`mono-arm64` route, no on-device IL2CPP compile).
 - **Shaders**: Desktop build contains Direct3D 11 shaders only (`m_GraphicsAPIs = [2]`). On first launch, `pmu convert` translates all 90 shaders to OpenGL ES 3.0 via `pmhlslcc` (HLSLcc).
-- **Textures (1 GB RAM optimization)**: 375 Texture2D assets decode to 1,833 MB as uncompressed RGBA32 (mostly `DXT1Crunched`, `DXT5`, and `BC7`), which would OOM 1 GB handhelds on Mali-G31. On devices with <= 1 GB RAM, `pmu convert` re-encodes them to ASTC 6x6 at 0.5x scale (~55 MB total) while preserving fonts/text at full resolution ASTC 4x4. Devices with > 1 GB RAM keep full resolution ASTC 4x4.
+- **Textures (Low-RAM Handheld Optimization)**: 356 desktop Texture2D assets (including 187 `1920x1080` splash frames that balloon to 370 MB in ASTC 4x4) are converted by default at `0.5x` scale ASTC 6x6 (`ASTC 8x8` on <= 1 GB devices), reducing total texture footprint from ~455 MB to ~60 MB while keeping HD UI fonts crisp at `1.0x` ASTC 4x4 (`sharp_names = "font.*hd|sdf|text"`). This prevents OOM crashes on zero-swap handhelds and dramatically lowers Mali-G31 memory bandwidth.
 - **Dual Audio Engines**:
   - *Alto's Adventure* uses Unity `AudioClip` (FSB5) audio — works natively with `pmu convert` PCM budget capping (`8 MB` on 1 GB devices).
   - *Alto's Odyssey* uses **Wwise 2019.1 (`BankVersion 134`)** in `StreamingAssets/Audio/GeneratedSoundBanks/Windows/`. Because upstream `portmaster-unity` currently supports Wwise `BankVersion 128` only, this repository includes [`patches/portmaster-unity-wwise-v134.patch`](patches/portmaster-unity-wwise-v134.patch), which adds verified Wwise `132` / `134` HIRC parsing to `pmu wwise` and `crates/check`. At setup time, `pmu wwise` extracts the Vorbis codebooks from the player's own `AkSoundEngine.dll` and converts all Odyssey soundbanks for `ua_host`'s built-in Wwise player.
 - **Offline / DRM**: Epic Online Services (`EOSSDK-Win64-Shipping`) is answered cleanly by `ua_host`'s built-in EOS stub; the game runs fully offline.
 - **Gamepad & Console Mode**: Both `PlatformManager` classes run in console/gamepad mode (`UA_PAD_NAME="Xbox Wireless Controller"`). Because the Windows build ships `InControl.dll` compiled with `UNITY_STANDALONE_WIN`, `setup/hooks/post_convert` patches `InControl.Utility::GetPlatformName` to report `"Android"` so InControl selects `XboxOneBluetoothAndroidUnityProfile` (fixing Start/Select pause, D-Pad axes, and L2/R2 triggers). No analog stick is required for core gameplay (Right Stick is used for Photo Mode panning).
-- **Handheld Smoothness Patches (`setup/hooks/post_convert` & `port.env`)**:
+- **Handheld Smoothness & Low-Resolution Patches (`setup/hooks/post_convert` & `port.env`)**:
+  - Renders at `480x320` on 3:2 handhelds (`720x480` RG34XXSP, zero-cost Allwinner display-engine hardware scaling), `480x360` on 4:3, `480x480` on 1:1, or capped at `180,000` pixels on 16:9 screens (`UA_PICTURE=high` in `port.env` restores full native resolution).
+  - Disables the per-pixel `FANCY_ON` film-grain noise shader (`SplashScreen.<WarmUpShaders>`) and switches both Odyssey and Adventure `GraphicsManager` to Team Alto's built-in `"Low End"` mobile graphics preset (shared single-pass terrain material, stencil shadows off).
   - Skips full-scene `FindObjectsOfType` scans on `Action2` (`B`) release during active Gameplay in both Odyssey and Adventure (`Assembly-CSharp.dll`), eliminating ~74 ms frame hitches on button presses.
+  - Disables `Application.Quit()` on Start/Select at the Title Screen so accidental taps don't exit to the Ports menu (use PortMaster's `Select + Start` exit hotkey).
   - Caps `TimeManager.MaxAllowedTimestep` from `0.33333` to `0.05` (max 2 physics steps/frame) in `globalgamemanagers` to prevent 500+ ms/frame Box2D catch-up spirals, and disables stack trace unwinding on non-error logs (`stack_trace_types = [1, 1, 0, 0, 1, 1]`).
-  - Sets `UA_THREAD_PRIORITY=1` (keeps 16 Unity background job threads below `UnityMain`), `ANDROID_SLES_SAMPLES=1024` (eliminates Wwise ALSA underruns), and `UA_GL_MEMO=0`.
+  - Sets `UA_THREAD_PRIORITY=1`, `ANDROID_SLES_SAMPLES=1024`, `UA_GL_MEMO=0`, `UA_MONO64_ASSEMBLIES=scripting`, and `UA_ASYNC_UPLOAD=4,transient`.
 
 ## Controls
 
