@@ -1,10 +1,21 @@
 # The Alto Collection (PortMaster Port)
 
+## Install
+
+1. Download `altocollection.zip` from [Releases](../../releases/latest) and unzip it on your PC.
+2. Copy `The Alto Collection.sh` and the `altocollection` folder into your handheld's ports folder (`Roms/PORTS` on
+   Anbernic Stock OS MOD).
+3. Copy your Windows game folder into `altocollection/gamedata/`. Keep a copy on your PC: the setup uses it up.
+4. Turn on Wi-Fi, put the handheld on its charger and launch **The Alto Collection**. The first launch takes about 15
+   to 25 minutes.
+
+Tested on the Anbernic RG34XXSP. Similar 64-bit handhelds should work but have not been confirmed.
+
 ## Notes
 
 Thanks to [Team Alto](https://thealtocollection.com/) and [Snowman](https://www.builtbysnowman.com/) for creating The Alto Collection, bringing both Alto's Adventure and Alto's Odyssey together with timeless art, dynamic weather, and unforgettable music.
 
-This port does not include the game: you need the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam). Copy its folder or archive into `ports/altocollection/gamedata/`, then start **The Alto Collection** from the Ports menu. The first launch builds the game on the handheld from your copy (about 15 to 25 minutes, once). Unity's Android player comes with the port (`donor/`: small games built with Unity for it, whose APKs carry the player); nothing is downloaded, no Wi-Fi. It needs a 64-bit (aarch64) handheld.
+This port does not include the game: you need the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam). Copy its folder or archive into `ports/altocollection/gamedata/`, then start **The Alto Collection** from the Ports menu. The first launch builds the game on the handheld from your copy (about 15 to 25 minutes, once). On the first launch the setup downloads Unity's Android player from Unity's own server (about 15 MB), so Wi-Fi is needed once. It needs a 64-bit (aarch64) handheld.
 
 The game runs natively on Unity's 64-bit Android player via [portmaster-unity](https://github.com/wild1walker/portmaster-unity)'s `ua_host` (`mono-arm64` route). Saves and settings live in `ports/altocollection/data/`; runtime options live in `ports/altocollection/port.env`.
 
@@ -54,7 +65,9 @@ Designed for the **Anbernic RG34XXSP** (Allwinner H700, quad Cortex-A53, Mali-G3
 
 ## Building `altocollection.zip`
 
-This repository contains the complete PortMaster port source, Wwise 2019.1 patch, and build automation, with **zero** game files or Unity binaries committed. To produce the installable `altocollection.zip` release:
+You only need this to change the port. The [release](../../releases/latest) is ready to install, and `altocollection/` here already holds the built tools.
+
+This repository contains the complete PortMaster port source, Wwise 2019.1 patch, and build automation, with **zero** game files or Unity player files committed. To produce the installable `altocollection.zip` release:
 
 ### Step 1: Build the Two Unity `2019.2.6f1` Donor APKs (Once)
 

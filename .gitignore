@@ -20,3 +20,5 @@ __pycache__/
 shots/
 .DS_Store
 ._*
+# the port's own aarch64 Mono runtime (built from Unity's open-source Mono)
+!altocollection/setup/mono64/2019.2/*.so

@@ -7,7 +7,7 @@ Title: The Alto Collection
 URL: https://thealtocollection.com/
 
 Instructions:
-Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; Unity's Android player comes with the port, no Wi-Fi required).
+Requires the Windows build of The Alto Collection (Unity 2019.2.6f1, Epic Games Store or Steam): copy the game folder or archive into ports/altocollection/gamedata. The first launch builds the game on the handheld (about 15 to 25 minutes, once; Unity's Android player is downloaded from Unity, about 15 MB, so Wi-Fi is needed once).
 Needs a 64-bit (aarch64) handheld.
 
 | Button | Action |

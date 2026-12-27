@@ -9,7 +9,7 @@ handheld.
 
 - **the Windows build of The Alto Collection (Unity 2019.2.6f1): its folder or the archive it came in (.zip, .7z, .tar.gz).** The setup checks the Unity version it was built with (this port is made
   for 2019.2.6f1).
-- Unity's Android player comes with the port (`donor/`: small games built with Unity for it, whose APKs carry the player); nothing is downloaded, no Wi-Fi.
+- On the first launch the setup downloads Unity's Android player from Unity's own server (about 15 MB), so Wi-Fi is needed once.
 - About 2 GB free on the card during the setup.
 - A 64-bit (aarch64) handheld with GLES 3 (no 32-bit userland needed).
 
