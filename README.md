@@ -147,6 +147,16 @@ DONORS=/path/to/donors setup-rs/tools/pmu.sh port package /path/to/portmaster-al
 
 > **Before submitting to PortMaster-New**: Replace `porter = ["Community Port"]` in `port.toml` with your Discord handle, and capture a real 4:3 screenshot (`>= 640x480`, `screenshot.png`) and cover art (`cover.png`) on hardware.
 
+## Main contributor
+
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/ROARPTHEGREAT"><img src="https://github.com/ROARPTHEGREAT.png?size=160" alt="ROARPTHEGREAT" width="80" height="80"><br><b>ROARPTHEGREAT</b></a><br><sub>Port creator and maintainer</sub></td>
+  </tr>
+</table>
+
+Want to help? Read the [contributing guide](https://github.com/ROARPTHEGREAT/.github/blob/main/CONTRIBUTING.md).
+
 ## More ports
 
 <table>
