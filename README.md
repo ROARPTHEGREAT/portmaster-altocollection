@@ -10,7 +10,7 @@ A [PortMaster](https://portmaster.games) port by [ROARPTHEGREAT](https://github.
 
 <a href="https://store.steampowered.com/app/2837600/"><img src="https://cdn.cloudflare.steamstatic.com/steam/apps/2837600/header.jpg" alt="The Alto Collection banner" width="460"></a>
 
-[**Download**](https://github.com/ROARPTHEGREAT/portmaster-altocollection/releases/latest) &nbsp;·&nbsp; [**Install**](#install) &nbsp;·&nbsp; [**Wiki guide**](https://github.com/ROARPTHEGREAT/ROARPTHEGREAT/wiki/The-Alto-Collection) &nbsp;·&nbsp; [**Report a problem**](https://github.com/ROARPTHEGREAT/portmaster-altocollection/issues) &nbsp;·&nbsp; [**More ports**](#more-ports)
+[**Download**](https://github.com/ROARPTHEGREAT/portmaster-altocollection/releases/latest) &nbsp;·&nbsp; [**Install**](#install) &nbsp;·&nbsp; [**Wiki**](https://github.com/ROARPTHEGREAT/portmaster-altocollection/wiki) &nbsp;·&nbsp; [**Report a problem**](https://github.com/ROARPTHEGREAT/portmaster-altocollection/issues) &nbsp;·&nbsp; [**More ports**](#more-ports)
 
 </div>
 
